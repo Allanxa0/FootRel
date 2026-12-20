@@ -1,0 +1,96 @@
+name: Android
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # The project has no Gradle wrapper, so Gradle is installed explicitly.
+      # AGP 8.7.x requires Gradle 8.9 or newer.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk footrel-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: footrel-debug-apk
+          path: footrel-debug.apk
+          if-no-files-found: error
+
+      # Rolling pre-release so the APK can be downloaded straight from a phone.
+      - name: Publish latest APK
+        if: github.ref_type == 'branch' && (github.ref_name == 'main' || github.ref_name == 'master')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete dev-latest --cleanup-tag --yes || true
+          gh release create dev-latest footrel-debug.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Latest build" \
+            --notes "Debug build from commit $GITHUB_SHA"
+
+  # Boots an emulator, launches the app and captures its screen.
+  # Not blocking: the APK above is available even if this job fails.
+  run:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: footrel-debug-apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r footrel-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.footrel.app -c android.intent.category.LAUNCHER 1
+            sleep 8
+            adb exec-out screencap -p > welcome.png
+            adb logcat -d > logcat.txt
+            ! grep -q "FATAL EXCEPTION" logcat.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: footrel-screenshots
+          path: |
+            welcome.png
+            logcat.txt
+          if-no-files-found: warn

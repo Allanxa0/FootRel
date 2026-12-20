@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FOOTREL</string>
+    <string name="logo_description">Logotipo de FOOTREL</string>
+    <string name="welcome_tagline">Noticias, partidos, resultados y estadísticas del fútbol en un solo lugar.</string>
+
+    <string name="action_login">Iniciar sesión</string>
+    <string name="action_register">Crear cuenta</string>
+    <string name="action_back">Volver</string>
+    <string name="password_show">Mostrar</string>
+    <string name="password_hide">Ocultar</string>
+
+    <string name="login_title">Bienvenido de nuevo</string>
+    <string name="login_subtitle">Inicia sesión para seguir a tus equipos y partidos.</string>
+    <string name="register_title">Crea tu cuenta</string>
+    <string name="register_subtitle">Únete y sigue todo el fútbol desde un solo lugar.</string>
+    <string name="login_switch_prompt">¿No tienes cuenta?</string>
+    <string name="register_switch_prompt">¿Ya tienes cuenta?</string>
+
+    <string name="field_name">Nombre</string>
+    <string name="field_email">Correo electrónico</string>
+    <string name="field_password">Contraseña</string>
+    <string name="field_confirm_password">Confirmar contraseña</string>
+
+    <string name="error_required">Este campo es obligatorio</string>
+    <string name="error_email">Ingresa un correo válido</string>
+    <string name="error_password_short">Usa al menos %1$d caracteres</string>
+    <string name="error_password_mismatch">Las contraseñas no coinciden</string>
+
+    <string name="error_unavailable">El servicio no está disponible por ahora. Inténtalo más tarde.</string>
+    <string name="error_credentials">Correo o contraseña incorrectos.</string>
+    <string name="error_email_in_use">Este correo ya está registrado.</string>
+    <string name="error_network">Sin conexión. Revisa tu internet e inténtalo de nuevo.</string>
+</resources>
