@@ -56,7 +56,13 @@ Android football app (news, matches, results, stats, teams, players). Kotlin, Je
 
 Conventional Commits, English, lowercase: `type(scope): description`.
 Types: feat, fix, refactor, perf, docs, style, test, build, ci, chore.
-One logical change per commit. No vague messages like "updates".
+No vague messages like "updates".
+
+After every task that changes files, give me one ready-to-use commit message covering all the changes of that task, in a single code block:
+- A Conventional Commits title that summarizes the whole task.
+- Then a blank line and a bullet list, one line per logical change, each also in `type(scope): description` format.
+- Do not split it into numbered separate commits. I will apply everything as one commit.
+- Do not run `git commit` or `git push` myself; only provide the message.
 
 ## CI
 
