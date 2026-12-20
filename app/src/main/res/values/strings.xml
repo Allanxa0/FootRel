@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FOOTREL</string>
+    <string name="app_name">FootRel</string>
+    <string name="brand_wordmark">FOOTREL</string>
     <string name="logo_description">Logotipo de FOOTREL</string>
+    <string name="welcome_headline">Vive la emoción del fútbol</string>
     <string name="welcome_tagline">Noticias, partidos, resultados y estadísticas del fútbol en un solo lugar.</string>
 
     <string name="action_login">Iniciar sesión</string>
@@ -9,6 +11,16 @@
     <string name="action_back">Volver</string>
     <string name="password_show">Mostrar</string>
     <string name="password_hide">Ocultar</string>
+
+    <string name="social_divider">o continúa con</string>
+    <string name="social_google">Continuar con Google</string>
+    <string name="social_facebook">Continuar con Facebook</string>
+    <string name="social_unavailable">Este método de acceso estará disponible pronto.</string>
+
+    <string name="action_guest">Iniciar sin iniciar sesión</string>
+    <string name="action_search">Buscar</string>
+    <string name="action_view_all">Ver todo</string>
+    <string name="action_retry">Reintentar</string>
 
     <string name="login_title">Bienvenido de nuevo</string>
     <string name="login_subtitle">Inicia sesión para seguir a tus equipos y partidos.</string>
@@ -31,4 +43,22 @@
     <string name="error_credentials">Correo o contraseña incorrectos.</string>
     <string name="error_email_in_use">Este correo ya está registrado.</string>
     <string name="error_network">Sin conexión. Revisa tu internet e inténtalo de nuevo.</string>
+
+    <string name="home_greeting">Hola,</string>
+    <string name="home_guest">Invitado</string>
+    <string name="home_featured">Partido destacado</string>
+    <string name="home_soon">Esta sección estará disponible pronto.</string>
+    <string name="home_empty">No hay partidos para mostrar por ahora.</string>
+    <string name="home_error">No pudimos cargar los partidos. Revisa tu conexión.</string>
+
+    <string name="tab_home">Inicio</string>
+    <string name="tab_favorites">Favoritos</string>
+    <string name="tab_table">Clasificación</string>
+    <string name="tab_settings">Ajustes</string>
+
+    <string name="match_final">Final</string>
+    <string name="match_live_minute">En vivo · %1$d min</string>
+    <string name="match_desc_upcoming">%1$s contra %2$s, %3$s a las %4$s</string>
+    <string name="match_desc_live">En vivo, minuto %5$d: %1$s %2$d, %3$s %4$d</string>
+    <string name="match_desc_final">Final: %1$s %2$d, %3$s %4$d</string>
 </resources>

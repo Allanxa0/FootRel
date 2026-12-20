@@ -18,3 +18,15 @@ val PaperOutline = Color(0xFF727872)
 
 val ErrorDark = Color(0xFFFF8A80)
 val ErrorLight = Color(0xFFB3261E)
+
+// Brand gradient used on primary actions (lime to emerald).
+val BrandStart = Color(0xFF9DF03A)
+val BrandEnd = Color(0xFF28D9A0)
+
+// Dark green glow at the top of every screen, fading into Ink.
+val GreenTop = Color(0xFF1B3D17)
+val GreenGlow = Color(0xFF2E7D1E)
+
+// Translucent "glass" surfaces and their hairline border.
+val GlassFill = Color.White.copy(alpha = 0.06f)
+val GlassBorder = Color.White.copy(alpha = 0.12f)

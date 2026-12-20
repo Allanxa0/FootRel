@@ -4,7 +4,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,6 +22,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.footrel.app.R
+import com.footrel.app.ui.theme.GlassBorder
+import com.footrel.app.ui.theme.GlassFill
 
 @Composable
 fun AuthTextField(
@@ -42,9 +46,16 @@ fun AuthTextField(
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         visualTransformation = visualTransformation,
         trailingIcon = trailing,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = GlassFill,
+            unfocusedContainerColor = GlassFill,
+            errorContainerColor = GlassFill,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = GlassBorder,
+        ),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         // Next keeps the default behavior of moving focus to the following field.
         keyboardActions = KeyboardActions(onDone = { onDone() }),
