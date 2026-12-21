@@ -35,7 +35,7 @@ class DetailViewModel(private val repository: MatchRepository, private val id: S
     // Backend: send comments to the server and receive other users' comments.
     fun comment(text: String) = edit { it.copy(comments = it.comments + text.trim()) }
 
-    // TEST ONLY: stands in for the live feed so the goal animation can be tried.
+    // TEST ONLY: stands in for the live feed so goals can be tried on a live match.
     fun simulateGoal(home: Boolean) = edit { current ->
         val match = current.detail.match
         val live = match.status as? MatchStatus.Live ?: return@edit current

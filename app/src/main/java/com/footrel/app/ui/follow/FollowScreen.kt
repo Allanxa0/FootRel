@@ -1,5 +1,6 @@
 package com.footrel.app.ui.follow
 
+import androidx.activity.compose.BackHandler
 import com.footrel.app.ui.components.pressScale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
@@ -53,6 +54,8 @@ fun FollowScreen(viewModel: FollowViewModel, onDone: () -> Unit) {
     val followed by viewModel.followed.collectAsStateWithLifecycle()
     var nations by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+    // Back from the national teams step returns to clubs instead of leaving the flow.
+    BackHandler(enabled = nations) { nations = false }
 
     ScreenBackground {
         Column(
@@ -61,7 +64,11 @@ fun FollowScreen(viewModel: FollowViewModel, onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.follow_title), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.follow_count, followed.size), color = colors.onSurfaceVariant)
+            Text(
+                stringResource(R.string.follow_step_hint, if (nations) 2 else 1) + " · " +
+                    stringResource(R.string.follow_count, followed.size),
+                color = colors.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(false to R.string.follow_clubs, true to R.string.follow_nations).forEach { (value, label) ->
                     val selected = nations == value
@@ -102,7 +109,11 @@ fun FollowScreen(viewModel: FollowViewModel, onDone: () -> Unit) {
                     }
                 }
             }
-            PrimaryButton(text = stringResource(R.string.action_done), onClick = onDone)
+            // Clubs come first; Continue leads to the national teams, and only that step finishes.
+            PrimaryButton(
+                text = stringResource(R.string.action_done),
+                onClick = { if (nations) onDone() else nations = true },
+            )
         }
     }
 }

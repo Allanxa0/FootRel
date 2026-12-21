@@ -30,3 +30,8 @@ val GreenGlow = Color(0xFF2E7D1E)
 // Translucent "glass" surfaces and their hairline border.
 val GlassFill = Color.White.copy(alpha = 0.06f)
 val GlassBorder = Color.White.copy(alpha = 0.12f)
+
+// Match markers: cards, and table zones that sit beside the brand lime.
+val CardYellow = Color(0xFFFFD43B)
+val CardRed = Color(0xFFFF4D4F)
+val ZoneEurope = Color(0xFF4DA3FF)

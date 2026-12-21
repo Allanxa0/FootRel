@@ -9,13 +9,18 @@ Package root: `app/src/main/java/com/footrel/app`
 | `data/MatchRepository.kt` | Match data contract (throws `IOException` when data cannot load). |
 | `data/SampleMatchRepository.kt` | Temporary in-memory matches (real teams, made-up fixtures and scores) until a real data source exists. |
 | `data/AuthRepository.kt` | Authentication contract, error types, and the temporary `UnavailableAuthRepository` and debug-only `TestAuthRepository`. |
-| `data/MatchDetail.kt` | Events, lineups and stats models. |
-| `ui/detail/` | Match detail screen, tabs, pitch, goal animation and ViewModel. |
+| `data/MatchDetail.kt` | Match detail models: events, lineups (formation, bench, coach, unavailable players), grouped stats, league standings, and the half-time score helper. |
+| `ui/detail/MatchDetailScreen.kt` | Match detail screen: scoreboard with scorers, tab selector and tab content. |
+| `ui/detail/DetailTabs.kt` | Events timeline, grouped stats and comments tabs. |
+| `ui/detail/Lineups.kt` | Lineups tab: both teams on one pitch, player avatars, coaches, bench and unavailable players. |
+| `ui/detail/Standings.kt` | Standings tab: league table with the match teams highlighted and a zone legend. |
+| `ui/detail/MatchIcons.kt` | `EventIcon`: vector icons for goals, cards and substitutions. |
+| `ui/detail/DetailViewModel.kt` | Match detail state, comments and the test-only goal simulation. |
 | `ui/games/` | Minigames section (placeholders). |
 | `ui/friends/` | Friends section: add by ID and share link (UI only). |
 | `ui/components/SectionScreen.kt` | Layout shared by secondary sections. |
 | `data/FollowSamples.kt` | Temporary catalog of clubs and national teams to follow. |
-| `ui/follow/` | Follow screen and ViewModel (in-memory favorites). |
+| `ui/follow/` | Follow screen (step 1 clubs, step 2 national teams) and ViewModel (in-memory favorites). |
 | `ui/home/UserMenu.kt` | Account menu bottom sheet. |
 | `navigation/AppNavHost.kt` | Route definitions and navigation graph (splash, welcome, login, register, follow, home); holds the signed-in username; creates the ViewModels. |
 | `ui/theme/` | `Color.kt` brand palette, gradient and glass colors; `Theme.kt` Material 3 dark/light schemes (dark by default) and typography. |
@@ -31,6 +36,6 @@ Package root: `app/src/main/java/com/footrel/app`
 | `ui/auth/Validation.kt` | Input validation rules and mapping of errors to user messages. |
 | `ui/auth/Login*.kt`, `Register*.kt` | Screen and ViewModel (state + actions) for login and registration. Both show the Google/Facebook buttons (UI only). |
 
-Resources: `res/values/strings.xml` (UI text, Spanish; `app_name` is the installed label, `brand_wordmark` the on-screen title), `res/values/themes.xml` and `res/values-v31/themes.xml` (app theme and system splash), `res/values/colors.xml` (splash background), `res/drawable-nodpi/logo.png` (brand logo, also used as launcher icon), `res/drawable/splash_icon.xml` (logo inset for the system splash), `res/drawable/ic_google.xml` and `ic_facebook.xml` (provider logos).
+Resources: `res/values/strings.xml` (UI text, Spanish; `app_name` is the installed label, `brand_wordmark` the on-screen title), `res/values/themes.xml` and `res/values-v31/themes.xml` (app theme and system splash), `res/values/colors.xml` (splash background), `res/drawable-nodpi/logo.png` (brand logo, also used as launcher icon), `res/drawable/splash_icon.xml` (logo inset for the system splash), `res/drawable/ic_google.xml` and `ic_facebook.xml` (provider logos), `ic_ball.xml`, `ic_card.xml`, `ic_swap.xml`, `ic_person.xml` and `ic_medical.xml` (match event and player icons).
 
 CI: `.github/workflows/android.yml` builds the debug APK, publishes it, and smoke-runs the app on an emulator (screenshot + logcat as artifacts).

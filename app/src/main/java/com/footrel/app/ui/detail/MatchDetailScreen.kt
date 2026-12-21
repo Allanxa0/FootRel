@@ -22,20 +22,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.footrel.app.ui.home.StarButton
+import com.footrel.app.ui.home.TeamBadge
 import java.time.format.DateTimeFormatter
 
 private val Tabs = listOf(
     R.string.tab_events, R.string.tab_lineups, R.string.tab_stats,
-    R.string.tab_comments, R.string.tab_info,
+    R.string.tab_standings, R.string.tab_comments, R.string.tab_info,
 )
-
-internal val EventType.mark: String
-    get() = when (this) {
-        EventType.Goal -> "⚽"
-        EventType.Yellow -> "🟨"
-        EventType.Red -> "🟥"
-        EventType.Substitution -> "🔁"
-    }
 
 @Composable
 fun MatchDetailScreen(
@@ -47,7 +40,6 @@ fun MatchDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var awayLineup by rememberSaveable { mutableStateOf(false) }
 
     ScreenBackground {
         LazyColumn(
@@ -90,20 +82,11 @@ fun MatchDetailScreen(
                         Crossfade(tab, label = "detailTab") { selected ->
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 when (selected) {
-                                    0 -> Events(detail.events)
-                                    1 -> {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            listOf(false to match.home, true to match.away).forEach { (away, team) ->
-                                                FilterChip(awayLineup == away, { awayLineup = away }, { Text(team.name) })
-                                            }
-                                        }
-                                        val lineup = if (awayLineup) detail.away else detail.home
-                                        Pitch(lineup, detail.events.filter { it.home != awayLineup })
-                                        Text(stringResource(R.string.bench), style = MaterialTheme.typography.titleMedium)
-                                        lineup.bench.forEach { Text("${it.number}  ${it.name}") }
-                                    }
-                                    2 -> Stats(detail.stats)
-                                    3 -> Comments(current.comments, signedIn, viewModel::comment)
+                                    0 -> Events(detail)
+                                    1 -> Lineups(detail)
+                                    2 -> Stats(detail)
+                                    3 -> Standings(detail)
+                                    4 -> Comments(current.comments, signedIn, viewModel::comment)
                                     else -> {
                                         match.league?.let { Text(it.displayName) }
                                         Text(match.kickoff.format(DateTimeFormatter.ofPattern("d/M/yyyy · HH:mm")))
@@ -134,8 +117,8 @@ private fun Scoreboard(detail: MatchDetail, onSimulate: (Boolean) -> Unit) {
                 },
                 color = MaterialTheme.colorScheme.primary,
             )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                listOf(match.home to score?.home, match.away to score?.away).forEachIndexed { i, (team, goals) ->
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(match.home, match.away).forEachIndexed { i, team ->
                     if (i == 1) {
                         Text(
                             score?.let { "${it.home} - ${it.away}" } ?: "vs",
@@ -143,17 +126,41 @@ private fun Scoreboard(detail: MatchDetail, onSimulate: (Boolean) -> Unit) {
                         )
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        GoalCrest(team, goals ?: 0)
-                        Text(team.name, textAlign = TextAlign.Center)
-                        detail.events.filter { it.type == EventType.Goal && it.home == (i == 0) }.forEach {
-                            Text("${it.player} ${it.minute}'", style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (live != null) {
-                            TextButton(onClick = { onSimulate(i == 0) }) { Text(stringResource(R.string.test_goal)) }
-                        }
+                        TeamBadge(team, size = 64.dp)
+                        Text(team.name, Modifier.padding(top = 8.dp), textAlign = TextAlign.Center)
                     }
                 }
             }
+            // Scorers sit well below the crests so the score row stays uncluttered.
+            Scorers(detail.events)
+            if (live != null) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween) {
+                    TextButton(onClick = { onSimulate(true) }) { Text(stringResource(R.string.test_goal)) }
+                    TextButton(onClick = { onSimulate(false) }) { Text(stringResource(R.string.test_goal)) }
+                }
+            }
+        }
+    }
+}
+
+/** Home scorers on the left, away scorers on the right, with a ball between them. */
+@Composable
+private fun Scorers(events: List<MatchEvent>) {
+    val goals = events.filter { it.type == EventType.Goal }
+    if (goals.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(top = 24.dp), Arrangement.spacedBy(12.dp), Alignment.Top) {
+        ScorerList(goals.filter { it.home }, Modifier.weight(1f), Alignment.End)
+        EventIcon(EventType.Goal, Modifier.padding(top = 1.dp))
+        ScorerList(goals.filterNot { it.home }, Modifier.weight(1f), Alignment.Start)
+    }
+}
+
+@Composable
+private fun ScorerList(goals: List<MatchEvent>, modifier: Modifier, align: Alignment.Horizontal) {
+    Column(modifier, Arrangement.spacedBy(6.dp), align) {
+        // One line per scorer, with every minute they scored in.
+        goals.groupBy { it.player }.forEach { (player, scored) ->
+            Text("$player ${scored.joinToString(", ") { "${it.minute}'" }}", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

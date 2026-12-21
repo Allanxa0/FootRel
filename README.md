@@ -27,9 +27,9 @@ See `PROJECT_MAP.md` for a one-line description of every file. Changes are liste
 
 ## Latest additions (frontend only)
 
-- Match detail with lineups and goal animation (sample data).
+- Match detail with events timeline, lineups on a single pitch (bench, coaches, unavailable players), grouped stats and a league standings tab (sample data).
 - Following feed, match stars, minigames placeholder and friends screen (sample data).
-- User menu, followable clubs and national teams (not persisted), usernames.
+- User menu, two-step follow flow (clubs, then national teams; not persisted), usernames.
 - Debug builds: user `admin` signs in without a password.
 
 ## Signing

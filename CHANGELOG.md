@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-21
+
+### Added
+- Standings tab in the match detail: league table of the match competition with the two teams highlighted, a zone legend, and extra columns on wide screens. National team matches show an unavailable message. Sample data only.
+- Lineups: both teams on a single pitch with formation headers, player avatar placeholders, event badges, coaches, bench and unavailable players (injured or suspended).
+- Vector icons for goals, cards, substitutions, players and injuries (`ic_ball`, `ic_card`, `ic_swap`, `ic_person`, `ic_medical`) and the `EventIcon` component.
+- Card and table zone colors in the theme.
+
+### Changed
+- Follow flow: Continue on the clubs step now opens the national teams step; only that step finishes. Back from it returns to clubs.
+- Events tab is a single continuous timeline with assists, substitution details, and half-time and kickoff markers instead of one card per event.
+- Scorers moved below the crests and score, grouped by player with all their minutes.
+- Stats tab groups statistics (general, attack, defense, distribution, discipline) in cards, with the leading side highlighted by a pill.
+- The match detail tabs gained "Clasificación"; emoji marks were replaced by vector icons.
+- Pitch turf is darker so white player names stay legible.
+
+### Removed
+- Goal animation (`GoalCrest`); the scoreboard shows a plain crest. The test goal buttons on live matches remain.
+- Per-team lineup selector, now that both lineups share one pitch.
+
 ## 2026-12-20
 
 ### Added

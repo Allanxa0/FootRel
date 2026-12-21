@@ -107,12 +107,55 @@
     <string name="comment_hint">Escribe un comentario</string>
     <string name="comment_send">Publicar</string>
     <string name="comment_guest">Inicia sesión para comentar.</string>
-    <string-array name="stat_names">
-        <item>Posesión %</item>
-        <item>Tiros</item>
-        <item>Tiros a puerta</item>
-        <item>Córners</item>
-        <item>Faltas</item>
-        <item>Precisión de pases %</item>
-    </string-array>
+    <string name="tab_standings">Clasificación</string>
+    <string name="coaches">Cuerpo técnico</string>
+    <string name="coach_role">Entrenador</string>
+    <string name="unavailable">No disponible</string>
+    <string name="absence_injured">Lesionado</string>
+    <string name="absence_suspended">Sancionado</string>
+    <string name="absence_none">Sin bajas</string>
+    <string name="event_goal">Gol</string>
+    <string name="event_yellow">Tarjeta amarilla</string>
+    <string name="event_red">Tarjeta roja</string>
+    <string name="event_substitution">Cambio</string>
+    <string name="event_assist">Asiste: %1$s</string>
+    <string name="event_replaces">para %1$s</string>
+    <string name="events_half_time">Medio tiempo %1$d - %2$d</string>
+    <string name="events_kickoff">Empieza el partido %1$s</string>
+    <string name="stat_group_general">Generales</string>
+    <string name="stat_group_attack">Ataque</string>
+    <string name="stat_group_defense">Defensa</string>
+    <string name="stat_group_passing">Distribución</string>
+    <string name="stat_group_discipline">Disciplina</string>
+    <string name="stat_possession">Posesión</string>
+    <string name="stat_expected_goals">Goles esperados (xG)</string>
+    <string name="stat_duels_won">Duelos ganados</string>
+    <string name="stat_shots">Tiros totales</string>
+    <string name="stat_shots_on_target">Tiros a puerta</string>
+    <string name="stat_shots_blocked">Tiros bloqueados</string>
+    <string name="stat_shots_inside_box">Tiros dentro del área</string>
+    <string name="stat_corners">Saques de esquina</string>
+    <string name="stat_offsides">Fueras de juego</string>
+    <string name="stat_tackles">Entradas</string>
+    <string name="stat_clearances">Despejes</string>
+    <string name="stat_interceptions">Intercepciones</string>
+    <string name="stat_aerial_duels">Duelos aéreos ganados</string>
+    <string name="stat_passes">Pases totales</string>
+    <string name="stat_pass_accuracy">Precisión de pase</string>
+    <string name="stat_crosses">Total centros</string>
+    <string name="stat_fouls">Faltas</string>
+    <string name="stat_yellow_cards">Tarjetas amarillas</string>
+    <string name="stat_red_cards">Tarjetas rojas</string>
+    <string name="standings_unavailable">Este partido no tiene tabla de clasificación.</string>
+    <string name="standings_team">Equipo</string>
+    <string name="standings_played">PJ</string>
+    <string name="standings_won">G</string>
+    <string name="standings_drawn">E</string>
+    <string name="standings_lost">P</string>
+    <string name="standings_goal_diff">DG</string>
+    <string name="standings_points">Pts</string>
+    <string name="standings_champions">Champions League</string>
+    <string name="standings_europa">Europa League</string>
+    <string name="standings_relegation">Descenso</string>
+    <string name="follow_step_hint">Paso %1$d de 2</string>
 </resources>
