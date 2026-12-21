@@ -1,5 +1,6 @@
 package com.footrel.app.ui.home
 
+import androidx.compose.ui.res.vectorResource
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,9 +37,10 @@ import com.footrel.app.ui.components.GlassStroke
 import com.footrel.app.ui.theme.BrandEnd
 import com.footrel.app.ui.theme.BrandStart
 
-enum class HomeTab(val icon: ImageVector, @StringRes val label: Int) {
+enum class HomeTab(val icon: ImageVector?, @StringRes val label: Int) {
     Home(Icons.Filled.Home, R.string.tab_home),
     Favorites(Icons.Filled.Star, R.string.tab_favorites),
+    Games(null, R.string.tab_games),
     Table(Icons.AutoMirrored.Filled.List, R.string.tab_table),
     Settings(Icons.Filled.Settings, R.string.tab_settings),
 }
@@ -57,7 +59,7 @@ fun HomeNavBar(
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
             .border(GlassStroke, CircleShape)
             .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HomeTab.entries.forEach { tab ->
@@ -70,6 +72,8 @@ fun HomeNavBar(
 private fun NavItem(tab: HomeTab, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(tab.label)
     val colors = MaterialTheme.colorScheme
+    // The gamepad is not part of the core icon set, so it ships as a drawable.
+    val icon = tab.icon ?: ImageVector.vectorResource(R.drawable.ic_gamepad)
     if (selected) {
         Row(
             modifier = Modifier
@@ -80,7 +84,7 @@ private fun NavItem(tab: HomeTab, selected: Boolean, onClick: () -> Unit) {
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(tab.icon, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onPrimary)
         }
@@ -92,7 +96,7 @@ private fun NavItem(tab: HomeTab, selected: Boolean, onClick: () -> Unit) {
                 .selectable(selected = false, role = Role.Tab, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(tab.icon, contentDescription = label, tint = colors.onSurfaceVariant, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = label, tint = colors.onSurfaceVariant, modifier = Modifier.size(22.dp))
         }
     }
 }

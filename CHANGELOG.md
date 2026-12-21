@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-20
+
+### Added
+- CI signing with a fixed key from GitHub Secrets; version code follows the run number.
+- Match detail with events, lineups, stats, comments, info and goal animation (sample data).
+- Following feed, match stars, minigames and friends sections.
+- Screen transitions, press feedback and list animations.
+- User menu, follow screen for clubs and national teams, usernames, social buttons on registration, debug-only `admin` login.
+
+### Changed
+- Guest access moved to the welcome screen; login accepts username or email.
+
 ## 2026-12-20 (home screen)
 
 ### Added

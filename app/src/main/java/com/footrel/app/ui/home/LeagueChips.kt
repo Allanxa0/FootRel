@@ -1,5 +1,7 @@
 package com.footrel.app.ui.home
 
+import androidx.compose.ui.res.stringResource
+import com.footrel.app.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -40,8 +42,8 @@ import com.footrel.app.ui.theme.GlassFill
 
 @Composable
 fun LeagueChips(
-    selected: League,
-    onSelect: (League) -> Unit,
+    selected: League?,
+    onSelect: (League?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyRow(
@@ -49,8 +51,11 @@ fun LeagueChips(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        item(key = "following") {
+            LeagueChip("★", stringResource(R.string.chip_following), selected == null) { onSelect(null) }
+        }
         items(League.entries, key = { it.name }) { league ->
-            LeagueChip(league = league, selected = league == selected, onClick = { onSelect(league) })
+            LeagueChip(league.abbreviation, league.displayName, league == selected) { onSelect(league) }
         }
     }
 }
@@ -58,7 +63,8 @@ fun LeagueChips(
 /** Soft pill with a round badge. The brand gradient fades in when the chip is selected. */
 @Composable
 private fun LeagueChip(
-    league: League,
+    abbreviation: String,
+    name: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -86,7 +92,7 @@ private fun LeagueChip(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = league.abbreviation,
+                text = abbreviation,
                 color = content,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -94,7 +100,7 @@ private fun LeagueChip(
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            text = league.displayName,
+            text = name,
             style = MaterialTheme.typography.titleMedium,
             color = content,
             maxLines = 1,

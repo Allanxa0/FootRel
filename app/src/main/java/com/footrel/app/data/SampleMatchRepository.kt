@@ -1,5 +1,6 @@
 package com.footrel.app.data
 
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -32,6 +33,46 @@ class SampleMatchRepository : MatchRepository {
             match(6, 3, 0, MatchStatus.Upcoming, at(3, 16, 0)),
             match(7, 5, 7, MatchStatus.Finished(Score(3, 1)), at(-1, 20, 0)),
         )
+    }
+
+    override suspend fun nationalMatches(): List<Match> {
+        val nations = FollowSamples.nations.associateBy { it.code }
+        val kickoff = LocalDate.now().atTime(20, 0)
+        return listOf("ARG-BRA", "COL-URU", "ESP-FRA", "MEX-USA", "ENG-GER").mapIndexed { day, pair ->
+            val (home, away) = pair.split('-').map(nations::getValue)
+            Match("nations-$pair", null, home, away, MatchStatus.Upcoming, kickoff.plusDays(day + 1L))
+        }
+    }
+
+    // Every player and figure here is invented test data.
+    override suspend fun detail(id: String): MatchDetail {
+        val all = if (id.startsWith("nations")) nationalMatches()
+        else matches(League.valueOf(id.substringBeforeLast('-')))
+        val match = all.firstOrNull { it.id == id } ?: throw IOException("Unknown match")
+        val home = lineup("Silva Rojas Vega Mora Ruiz Cruz Soto Lara Paz Ríos Gil Luna Sanz Vidal")
+        val away = lineup("Costa Weber Rossi Dubois Smith Jansen Novak Kovac Berg Moreau Kane Hart Lind Roux")
+        val score = when (val status = match.status) {
+            is MatchStatus.Live -> status.score
+            is MatchStatus.Finished -> status.score
+            MatchStatus.Upcoming -> null
+        }
+        if (score == null) return MatchDetail(match, emptyList(), home, away, emptyList())
+
+        val last = (match.status as? MatchStatus.Live)?.minute ?: 90
+        fun goals(count: Int, isHome: Boolean, team: Lineup) = List(count) {
+            val minute = last * (it + 1) / (count + 1)
+            MatchEvent(minute, isHome, EventType.Goal, team.starters[10 - it % 3].name)
+        }
+        val events = goals(score.home, true, home) + goals(score.away, false, away) +
+            MatchEvent(last / 2, false, EventType.Yellow, away.starters[5].name) +
+            MatchEvent(last * 3 / 4, true, EventType.Substitution, home.bench[0].name)
+        val stats = listOf(56 to 44, 12 to 8, 5 to 3, 6 to 4, 9 to 13, 87 to 81)
+        return MatchDetail(match, events.sortedBy { it.minute }, home, away, stats)
+    }
+
+    private fun lineup(names: String): Lineup {
+        val players = names.split(' ').mapIndexed { i, name -> Player(i + 1, name) }
+        return Lineup(players.take(11), players.drop(11))
     }
 
     private val teams: Map<League, List<Team>> = mapOf(

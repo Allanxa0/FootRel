@@ -1,5 +1,8 @@
 package com.footrel.app.ui.components
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,15 +43,17 @@ fun PrimaryButton(
     loading: Boolean = false,
 ) {
     val content = MaterialTheme.colorScheme.onPrimary
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
+            .pressScale(source)
             .fillMaxWidth()
             .heightIn(min = ButtonHeight)
             .shadow(12.dp, ButtonShape, ambientColor = Lime, spotColor = Lime)
             .clip(ButtonShape)
             .background(Brush.horizontalGradient(listOf(BrandStart, BrandEnd)))
             .alpha(if (loading) 0.7f else 1f)
-            .clickable(enabled = !loading, role = Role.Button, onClick = onClick),
+            .clickable(source, LocalIndication.current, enabled = !loading, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (loading) {
@@ -70,14 +75,16 @@ fun SecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
+            .pressScale(source)
             .fillMaxWidth()
             .heightIn(min = ButtonHeight)
             .clip(ButtonShape)
             .background(GlassFill)
             .border(GlassStroke, ButtonShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -96,13 +103,15 @@ fun GlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
+            .pressScale(source)
             .size(48.dp)
             .clip(CircleShape)
             .background(GlassFill)
             .border(GlassStroke, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

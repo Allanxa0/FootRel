@@ -23,7 +23,8 @@ sealed interface MatchStatus {
 
 data class Match(
     val id: String,
-    val league: League,
+    /** Null for national team matches. */
+    val league: League?,
     val home: Team,
     val away: Team,
     val status: MatchStatus,

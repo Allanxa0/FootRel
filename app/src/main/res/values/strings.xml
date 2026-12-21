@@ -17,7 +17,7 @@
     <string name="social_facebook">Continuar con Facebook</string>
     <string name="social_unavailable">Este método de acceso estará disponible pronto.</string>
 
-    <string name="action_guest">Iniciar sin iniciar sesión</string>
+    <string name="action_guest">Continuar sin iniciar sesión</string>
     <string name="action_search">Buscar</string>
     <string name="action_view_all">Ver todo</string>
     <string name="action_retry">Reintentar</string>
@@ -61,4 +61,58 @@
     <string name="match_desc_upcoming">%1$s contra %2$s, %3$s a las %4$s</string>
     <string name="match_desc_live">En vivo, minuto %5$d: %1$s %2$d, %3$s %4$d</string>
     <string name="match_desc_final">Final: %1$s %2$d, %3$s %4$d</string>
+    <string name="field_username">Nombre de usuario</string>
+    <string name="field_identifier">Usuario o correo</string>
+    <string name="error_username">De 3 a 20 letras, números, puntos o guiones bajos</string>
+    <string name="follow_title">Equipos y selecciones</string>
+    <string name="follow_count">Siguiendo: %1$d</string>
+    <string name="follow_clubs">Clubes</string>
+    <string name="follow_nations">Selecciones</string>
+    <string name="action_done">Continuar</string>
+    <string name="menu_open">Abrir menú de usuario</string>
+    <string name="menu_profile">Ver perfil</string>
+    <string name="menu_notifications">Notificaciones</string>
+    <string name="menu_settings">Configuración</string>
+    <string name="menu_help">Centro de ayuda</string>
+    <string name="menu_logout">Cerrar sesión</string>
+    <string name="chip_following">Siguiendo</string>
+    <string name="section_mine">Tus partidos</string>
+    <string name="section_more">Próximos partidos</string>
+    <string name="action_follow_match">Seguir partido</string>
+    <string name="tab_games">Minijuegos</string>
+    <string name="games_title">Minijuegos</string>
+    <string name="game_player">Adivina el jugador</string>
+    <string name="game_penalties">Tanda de penaltis</string>
+    <string name="game_trivia">Trivia futbolera</string>
+    <string name="soon">Próximamente</string>
+    <string name="friends_title">Amigos</string>
+    <string name="friends_add">Añadir amigos</string>
+    <string name="friends_share">Compartir enlace</string>
+    <string name="friends_id">ID de usuario</string>
+    <string name="friends_send">Enviar solicitud</string>
+    <string name="friends_unavailable">Las solicitudes estarán disponibles pronto.</string>
+    <string name="friends_guest">Inicia sesión para añadir amigos.</string>
+    <string name="friends_empty">Aún no tienes amigos agregados.</string>
+    <string name="invite_text">Únete a FOOTREL (enlace de prueba): https://footrel.example/invite</string>
+    <string name="tab_events">Eventos</string>
+    <string name="tab_lineups">Alineaciones</string>
+    <string name="tab_stats">Estadísticas</string>
+    <string name="tab_comments">Comentarios</string>
+    <string name="tab_info">Info</string>
+    <string name="bench">Suplentes</string>
+    <string name="info_pending">Estadio y árbitro: por confirmar.</string>
+    <string name="test_goal">Probar gol</string>
+    <string name="not_started">El partido aún no comienza.</string>
+    <string name="no_comments">Sé el primero en comentar.</string>
+    <string name="comment_hint">Escribe un comentario</string>
+    <string name="comment_send">Publicar</string>
+    <string name="comment_guest">Inicia sesión para comentar.</string>
+    <string-array name="stat_names">
+        <item>Posesión %</item>
+        <item>Tiros</item>
+        <item>Tiros a puerta</item>
+        <item>Córners</item>
+        <item>Faltas</item>
+        <item>Precisión de pases %</item>
+    </string-array>
 </resources>

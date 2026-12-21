@@ -1,5 +1,8 @@
 package com.footrel.app.ui.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.res.stringResource
+import com.footrel.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,5 +81,15 @@ fun LabeledDivider(text: String, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         HorizontalDivider(modifier = Modifier.weight(1f), color = GlassBorder)
+    }
+}
+
+/** Google and Facebook entry points shared by login and registration. UI only for now. */
+@Composable
+fun SocialOptions(onClick: () -> Unit) {
+    LabeledDivider(text = stringResource(R.string.social_divider))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SocialButton(stringResource(R.string.social_google), R.drawable.ic_google, onClick = onClick)
+        SocialButton(stringResource(R.string.social_facebook), R.drawable.ic_facebook, onClick = onClick)
     }
 }

@@ -1,5 +1,6 @@
 package com.footrel.app.ui.auth
 
+import com.footrel.app.ui.components.SocialOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -16,11 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.footrel.app.R
 import com.footrel.app.ui.components.AuthTextField
-import com.footrel.app.ui.components.LabeledDivider
 import com.footrel.app.ui.components.PasswordField
 import com.footrel.app.ui.components.PrimaryButton
-import com.footrel.app.ui.components.SocialButton
-import com.footrel.app.ui.components.SubtleLink
 import kotlinx.coroutines.launch
 
 @Composable
@@ -28,8 +26,7 @@ fun LoginScreen(
     viewModel: LoginViewModel,
     onBack: () -> Unit,
     onRegister: () -> Unit,
-    onGuest: () -> Unit,
-    onAuthenticated: () -> Unit,
+    onAuthenticated: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -44,8 +41,8 @@ fun LoginScreen(
         }
     }
 
-    LaunchedEffect(state.authenticated) {
-        if (state.authenticated) onAuthenticated()
+    LaunchedEffect(state.user) {
+        state.user?.let(onAuthenticated)
     }
 
     AuthLayout(
@@ -58,7 +55,7 @@ fun LoginScreen(
             AuthTextField(
                 value = state.email,
                 onValueChange = viewModel::onEmailChange,
-                label = stringResource(R.string.field_email),
+                label = stringResource(R.string.field_identifier),
                 error = state.emailError?.message(),
                 keyboardType = KeyboardType.Email,
             )
@@ -77,24 +74,11 @@ fun LoginScreen(
             onClick = viewModel::submit,
             loading = state.loading,
         )
-        LabeledDivider(text = stringResource(R.string.social_divider))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SocialButton(
-                text = stringResource(R.string.social_google),
-                iconRes = R.drawable.ic_google,
-                onClick = ::onSocialClick,
-            )
-            SocialButton(
-                text = stringResource(R.string.social_facebook),
-                iconRes = R.drawable.ic_facebook,
-                onClick = ::onSocialClick,
-            )
-        }
+        SocialOptions(::onSocialClick)
         AuthSwitch(
             prompt = stringResource(R.string.login_switch_prompt),
             action = stringResource(R.string.action_register),
             onClick = onRegister,
         )
-        SubtleLink(text = stringResource(R.string.action_guest), onClick = onGuest)
     }
 }

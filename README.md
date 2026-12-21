@@ -24,3 +24,14 @@ There is no Gradle wrapper yet. CI (`.github/workflows/android.yml`) builds the 
 ## Structure
 
 See `PROJECT_MAP.md` for a one-line description of every file. Changes are listed in `CHANGELOG.md`.
+
+## Latest additions (frontend only)
+
+- Match detail with lineups and goal animation (sample data).
+- Following feed, match stars, minigames placeholder and friends screen (sample data).
+- User menu, followable clubs and national teams (not persisted), usernames.
+- Debug builds: user `admin` signs in without a password.
+
+## Signing
+
+Set the `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` repository secrets (key alias `footrel`) so new builds update installed ones.

@@ -13,7 +13,9 @@ import kotlinx.coroutines.launch
 
 data class RegisterState(
     val name: String = "",
+    val username: String = "",
     val email: String = "",
+    val usernameError: FieldError? = null,
     val password: String = "",
     val confirmation: String = "",
     val nameError: FieldError? = null,
@@ -22,7 +24,7 @@ data class RegisterState(
     val confirmationError: FieldError? = null,
     val loading: Boolean = false,
     val failure: AuthError? = null,
-    val authenticated: Boolean = false,
+    val user: String? = null,
 )
 
 class RegisterViewModel(private val repository: AuthRepository) : ViewModel() {
@@ -31,6 +33,9 @@ class RegisterViewModel(private val repository: AuthRepository) : ViewModel() {
 
     fun onNameChange(value: String) =
         _state.update { it.copy(name = value, nameError = null, failure = null) }
+
+    fun onUsernameChange(value: String) =
+        _state.update { it.copy(username = value, usernameError = null, failure = null) }
 
     fun onEmailChange(value: String) =
         _state.update { it.copy(email = value, emailError = null, failure = null) }
@@ -46,15 +51,18 @@ class RegisterViewModel(private val repository: AuthRepository) : ViewModel() {
         if (current.loading) return
 
         val name = current.name.trim()
+        val username = current.username.trim()
+        val usernameError = Validator.username(username)
         val email = current.email.trim()
         val nameError = Validator.required(name)
         val emailError = Validator.email(email)
         val passwordError = Validator.newPassword(current.password)
         val confirmationError = Validator.confirmation(current.password, current.confirmation)
-        if (listOf(nameError, emailError, passwordError, confirmationError).any { it != null }) {
+        if (listOf(nameError, usernameError, emailError, passwordError, confirmationError).any { it != null }) {
             _state.update {
                 it.copy(
                     nameError = nameError,
+                    usernameError = usernameError,
                     emailError = emailError,
                     passwordError = passwordError,
                     confirmationError = confirmationError,
@@ -66,8 +74,8 @@ class RegisterViewModel(private val repository: AuthRepository) : ViewModel() {
         _state.update { it.copy(loading = true, failure = null) }
         viewModelScope.launch {
             try {
-                repository.register(name, email, current.password)
-                _state.update { it.copy(loading = false, authenticated = true) }
+                repository.register(name, username, email, current.password)
+                _state.update { it.copy(loading = false, user = username) }
             } catch (e: AuthException) {
                 _state.update { it.copy(loading = false, failure = e.error) }
             }

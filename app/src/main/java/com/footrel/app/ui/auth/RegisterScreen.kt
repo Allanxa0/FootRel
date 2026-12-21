@@ -1,5 +1,11 @@
 package com.footrel.app.ui.auth
 
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.footrel.app.ui.components.SocialOptions
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -20,15 +26,20 @@ fun RegisterScreen(
     viewModel: RegisterViewModel,
     onBack: () -> Unit,
     onLogin: () -> Unit,
-    onAuthenticated: () -> Unit,
+    onAuthenticated: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.authenticated) {
-        if (state.authenticated) onAuthenticated()
+    LaunchedEffect(state.user) {
+        state.user?.let(onAuthenticated)
     }
 
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val socialUnavailable = stringResource(R.string.social_unavailable)
+
     AuthLayout(
+        snackbarHost = { SnackbarHost(snackbar) },
         title = stringResource(R.string.register_title),
         subtitle = stringResource(R.string.register_subtitle),
         onBack = onBack,
@@ -39,6 +50,12 @@ fun RegisterScreen(
                 onValueChange = viewModel::onNameChange,
                 label = stringResource(R.string.field_name),
                 error = state.nameError?.message(),
+            )
+            AuthTextField(
+                value = state.username,
+                onValueChange = viewModel::onUsernameChange,
+                label = stringResource(R.string.field_username),
+                error = state.usernameError?.message(),
             )
             AuthTextField(
                 value = state.email,
@@ -68,6 +85,12 @@ fun RegisterScreen(
             onClick = viewModel::submit,
             loading = state.loading,
         )
+        SocialOptions {
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(socialUnavailable)
+            }
+        }
         AuthSwitch(
             prompt = stringResource(R.string.register_switch_prompt),
             action = stringResource(R.string.action_login),

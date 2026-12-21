@@ -1,5 +1,17 @@
 package com.footrel.app.ui.home
 
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -77,12 +89,20 @@ fun TeamBadge(team: Team, modifier: Modifier = Modifier, size: Dp = 52.dp) {
 
 /** Highlighted match on the brand gradient; the status sits in a pill on top. */
 @Composable
-fun FeaturedMatchCard(match: Match, modifier: Modifier = Modifier) {
+fun FeaturedMatchCard(
+    match: Match,
+    starred: Boolean,
+    onStar: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Box(modifier) {
     val ink = MaterialTheme.colorScheme.onPrimary
     val description = matchDescription(match)
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
+            .clip(GlassCardShape)
+            .clickable(onClick = onClick)
             .clip(GlassCardShape)
             .background(Brush.linearGradient(listOf(BrandStart, BrandEnd)))
             .padding(horizontal = 16.dp, vertical = 16.dp)
@@ -97,19 +117,28 @@ fun FeaturedMatchCard(match: Match, modifier: Modifier = Modifier) {
             TeamColumn(match.away, ink, Modifier.weight(1f))
         }
     }
+    StarButton(starred, onStar, MaterialTheme.colorScheme.onPrimary, Modifier.align(Alignment.TopEnd))
 }
 
 @Composable
-fun MatchCard(match: Match, modifier: Modifier = Modifier) {
+fun MatchCard(
+    match: Match,
+    starred: Boolean,
+    onStar: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Box(modifier) {
     val colors = MaterialTheme.colorScheme
     val description = matchDescription(match)
     GlassCard(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
+            .clip(GlassCardShape)
+            .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description },
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 36.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TeamColumn(match.home, colors.onSurface, Modifier.weight(1f))
@@ -117,6 +146,7 @@ fun MatchCard(match: Match, modifier: Modifier = Modifier) {
             TeamColumn(match.away, colors.onSurface, Modifier.weight(1f))
         }
     }
+    StarButton(starred, onStar, MaterialTheme.colorScheme.primary, Modifier.align(Alignment.TopEnd))
 }
 
 @Composable
@@ -232,5 +262,26 @@ private fun matchDescription(match: Match): String {
                 R.string.match_desc_final,
                 match.home.name, status.score.home, match.away.name, status.score.away,
             )
+    }
+}
+
+/** Outline versus filled star, so the state does not depend on color; it pops when selected. */
+@Composable
+internal fun StarButton(starred: Boolean, onToggle: () -> Unit, tint: Color, modifier: Modifier = Modifier) {
+    val scale by animateFloatAsState(
+        targetValue = if (starred) 1.2f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "star",
+    )
+    IconToggleButton(checked = starred, onCheckedChange = { onToggle() }, modifier = modifier) {
+        Icon(
+            painter = if (starred) rememberVectorPainter(Icons.Filled.Star) else painterResource(R.drawable.ic_star_outline),
+            contentDescription = stringResource(R.string.action_follow_match),
+            tint = tint,
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+        )
     }
 }

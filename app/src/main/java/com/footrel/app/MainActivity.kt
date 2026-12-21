@@ -1,5 +1,7 @@
 package com.footrel.app
 
+import android.content.pm.ApplicationInfo
+import com.footrel.app.data.TestAuthRepository
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -17,7 +19,10 @@ import com.footrel.app.navigation.AppNavHost
 import com.footrel.app.ui.theme.FootrelTheme
 
 class MainActivity : ComponentActivity() {
-    private val authRepository: AuthRepository = UnavailableAuthRepository()
+    private val authRepository: AuthRepository by lazy {
+        val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable) TestAuthRepository() else UnavailableAuthRepository()
+    }
     private val matchRepository: MatchRepository = SampleMatchRepository()
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -1,5 +1,14 @@
 package com.footrel.app.ui.home
 
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import com.footrel.app.ui.components.GlassCardShape
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -7,8 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +23,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,7 +66,17 @@ import com.footrel.app.ui.theme.GlassBorder
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel) {
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    user: String?,
+    onFavorites: () -> Unit,
+    onExit: () -> Unit,
+    onStar: (String) -> Unit,
+    onGames: () -> Unit,
+    onFriends: () -> Unit,
+    onMatch: (String) -> Unit,
+) {
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -74,6 +90,10 @@ fun HomeScreen(viewModel: HomeViewModel) {
         }
     }
 
+    if (menuOpen) {
+        UserMenu(user, { menuOpen = false }, onFavorites, ::onSoon, onExit, onFriends)
+    }
+
     ScreenBackground {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             HomeFeed(
@@ -81,12 +101,22 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 onLeagueSelected = viewModel::onLeagueSelected,
                 onRetry = viewModel::retry,
                 onSoon = ::onSoon,
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                onStar = onStar,
+                onFriends = onFriends,
+                onMatch = onMatch,
+                user = user,
+                onUserClick = { menuOpen = true },
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().statusBarsPadding(),
             )
         }
         HomeNavBar(
             selected = HomeTab.Home,
-            onSelect = { if (it != HomeTab.Home) onSoon() },
+            onSelect = {
+                // Guests cannot follow teams yet.
+                if (it == HomeTab.Favorites && user != null) onFavorites()
+                else if (it == HomeTab.Games) onGames()
+                else if (it != HomeTab.Home) onSoon()
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -105,21 +135,26 @@ fun HomeScreen(viewModel: HomeViewModel) {
 @Composable
 private fun HomeFeed(
     state: HomeState,
-    onLeagueSelected: (League) -> Unit,
+    onLeagueSelected: (League?) -> Unit,
     onRetry: () -> Unit,
     onSoon: () -> Unit,
+    onStar: (String) -> Unit,
+    onFriends: () -> Unit,
+    onMatch: (String) -> Unit,
+    user: String?,
+    onUserClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sidePadding = Modifier.padding(horizontal = 20.dp)
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
+            top = 12.dp,
             bottom = 128.dp, // Leaves room for the floating navigation bar.
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { HomeHeader(onSearch = onSoon, modifier = sidePadding) }
+        item { HomeHeader(user, onUserClick, onFriends, onSearch = onSoon, modifier = sidePadding) }
         item { LeagueChips(selected = state.league, onSelect = onLeagueSelected) }
 
         when (val content = state.content) {
@@ -167,12 +202,30 @@ private fun HomeFeed(
                 item {
                     // Keyed by league so a new league starts on its first featured match.
                     key(state.league) {
-                        FeaturedPager(content, modifier = sidePadding)
+                        FeaturedPager(content, state.starred, onStar, onMatch, modifier = sidePadding)
                     }
                 }
-                item { SectionHeader(title = state.league.displayName, modifier = sidePadding) }
-                items(content.matches, key = { it.id }) { match ->
-                    MatchCard(match, modifier = sidePadding)
+                listOf(
+                    R.string.section_mine to content.mine,
+                    R.string.section_more to content.others,
+                ).forEach { (title, matches) ->
+                    if (matches.isNotEmpty()) {
+                        item(key = title) {
+                            val league = state.league?.displayName
+                            val text = if (title == R.string.section_mine) stringResource(title)
+                            else league ?: stringResource(title)
+                            SectionHeader(title = text, modifier = sidePadding)
+                        }
+                        items(matches, key = { it.id }) { match ->
+                            MatchCard(
+                                match,
+                                starred = match.id in state.starred,
+                                onStar = { onStar(match.id) },
+                                onClick = { onMatch(match.id) },
+                                modifier = Modifier.animateItem().then(sidePadding),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -180,12 +233,18 @@ private fun HomeFeed(
 }
 
 @Composable
-private fun HomeHeader(onSearch: () -> Unit, modifier: Modifier = Modifier) {
+private fun HomeHeader(user: String?, onUserClick: () -> Unit, onFriends: () -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Row(
+            modifier = Modifier.weight(1f).clip(GlassCardShape)
+                .clickable(onClickLabel = stringResource(R.string.menu_open), role = Role.Button, onClick = onUserClick),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
         Box(
             modifier = Modifier
                 .size(52.dp)
@@ -201,18 +260,24 @@ private fun HomeHeader(onSearch: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(28.dp),
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column {
             Text(
                 text = stringResource(R.string.home_greeting),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = stringResource(R.string.home_guest),
+                text = user ?: stringResource(R.string.home_guest),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
         }
+        }
+        GlassIconButton(
+            icon = ImageVector.vectorResource(R.drawable.ic_friends),
+            contentDescription = stringResource(R.string.friends_title),
+            onClick = onFriends,
+        )
         GlassIconButton(
             icon = Icons.Filled.Search,
             contentDescription = stringResource(R.string.action_search),
@@ -243,7 +308,12 @@ private fun SectionHeader(
 }
 
 @Composable
-private fun FeaturedPager(content: HomeContent.Success, modifier: Modifier = Modifier) {
+private fun FeaturedPager(
+    content: HomeContent.Success,
+    starred: Set<String>,
+    onStar: (String) -> Unit,
+    onMatch: (String) -> Unit,
+    modifier: Modifier = Modifier) {
     val pagerState = rememberPagerState(pageCount = { content.featured.size })
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalPager(
@@ -251,7 +321,8 @@ private fun FeaturedPager(content: HomeContent.Success, modifier: Modifier = Mod
             pageSpacing = 12.dp,
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
-            FeaturedMatchCard(content.featured[page])
+            val match = content.featured[page]
+            FeaturedMatchCard(match, match.id in starred, { onStar(match.id) }, { onMatch(match.id) })
         }
         if (content.featured.size > 1) {
             Spacer(Modifier.height(12.dp))

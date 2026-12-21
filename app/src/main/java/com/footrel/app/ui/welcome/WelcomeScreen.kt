@@ -1,5 +1,6 @@
 package com.footrel.app.ui.welcome
 
+import com.footrel.app.ui.components.SubtleLink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import com.footrel.app.ui.components.SecondaryButton
 fun WelcomeScreen(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
+    onGuest: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     ScreenBackground {
@@ -67,6 +69,7 @@ fun WelcomeScreen(
                     Spacer(Modifier.height(8.dp))
                     PrimaryButton(text = stringResource(R.string.action_register), onClick = onRegister)
                     SecondaryButton(text = stringResource(R.string.action_login), onClick = onLogin)
+                    SubtleLink(text = stringResource(R.string.action_guest), onClick = onGuest)
                 }
             }
         }

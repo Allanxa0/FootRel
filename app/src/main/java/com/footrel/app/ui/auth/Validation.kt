@@ -6,7 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.footrel.app.R
 import com.footrel.app.data.AuthError
 
-enum class FieldError { Required, InvalidEmail, ShortPassword, PasswordMismatch }
+enum class FieldError { Required, InvalidEmail, ShortPassword, PasswordMismatch, InvalidUsername }
 
 object Validator {
     const val MIN_PASSWORD = 8
@@ -19,6 +19,18 @@ object Validator {
         !Patterns.EMAIL_ADDRESS.matcher(value).matches() -> FieldError.InvalidEmail
         else -> null
     }
+
+    private val usernameRegex = Regex("[A-Za-z0-9._]{3,20}")
+
+    fun username(value: String): FieldError? = when {
+        value.isBlank() -> FieldError.Required
+        !usernameRegex.matches(value) -> FieldError.InvalidUsername
+        else -> null
+    }
+
+    /** Login accepts either a username or an email. */
+    fun identifier(value: String): FieldError? =
+        if ('@' in value) email(value) else username(value)
 
     fun newPassword(value: String): FieldError? = when {
         value.isEmpty() -> FieldError.Required
@@ -39,6 +51,7 @@ fun FieldError.message(): String = when (this) {
     FieldError.InvalidEmail -> stringResource(R.string.error_email)
     FieldError.ShortPassword -> stringResource(R.string.error_password_short, Validator.MIN_PASSWORD)
     FieldError.PasswordMismatch -> stringResource(R.string.error_password_mismatch)
+    FieldError.InvalidUsername -> stringResource(R.string.error_username)
 }
 
 @Composable

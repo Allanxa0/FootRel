@@ -18,7 +18,7 @@ data class LoginState(
     val passwordError: FieldError? = null,
     val loading: Boolean = false,
     val failure: AuthError? = null,
-    val authenticated: Boolean = false,
+    val user: String? = null,
 )
 
 class LoginViewModel(private val repository: AuthRepository) : ViewModel() {
@@ -36,8 +36,9 @@ class LoginViewModel(private val repository: AuthRepository) : ViewModel() {
         if (current.loading) return
 
         val email = current.email.trim()
-        val emailError = Validator.email(email)
-        val passwordError = Validator.required(current.password)
+        val emailError = Validator.identifier(email)
+        val passwordError =
+            if (repository.needsPassword(email)) Validator.required(current.password) else null
         if (emailError != null || passwordError != null) {
             _state.update { it.copy(emailError = emailError, passwordError = passwordError) }
             return
@@ -46,8 +47,8 @@ class LoginViewModel(private val repository: AuthRepository) : ViewModel() {
         _state.update { it.copy(loading = true, failure = null) }
         viewModelScope.launch {
             try {
-                repository.login(email, current.password)
-                _state.update { it.copy(loading = false, authenticated = true) }
+                val user = repository.login(email, current.password)
+                _state.update { it.copy(loading = false, user = user) }
             } catch (e: AuthException) {
                 _state.update { it.copy(loading = false, failure = e.error) }
             }
