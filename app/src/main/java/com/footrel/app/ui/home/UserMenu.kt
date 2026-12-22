@@ -42,6 +42,7 @@ import com.footrel.app.ui.components.GlassCard
 fun UserMenu(
     user: String?,
     onDismiss: () -> Unit,
+    onProfile: () -> Unit,
     onFavorites: () -> Unit,
     onSoon: () -> Unit,
     onExit: () -> Unit,
@@ -65,7 +66,7 @@ fun UserMenu(
             GlassCard(Modifier.fillMaxWidth()) {
                 Column {
                     if (user != null) {
-                        MenuRow(Icons.Filled.Person, R.string.menu_profile) { pick(onSoon) }
+                        MenuRow(Icons.Filled.Person, R.string.menu_profile) { pick(onProfile) }
                         MenuRow(Icons.Filled.Star, R.string.follow_title) { pick(onFavorites) }
                         MenuRow(Icons.Filled.Notifications, R.string.menu_notifications) { pick(onSoon) }
                     }

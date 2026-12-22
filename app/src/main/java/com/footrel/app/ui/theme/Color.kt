@@ -34,4 +34,5 @@ val GlassBorder = Color.White.copy(alpha = 0.12f)
 // Match markers: cards, and table zones that sit beside the brand lime.
 val CardYellow = Color(0xFFFFD43B)
 val CardRed = Color(0xFFFF4D4F)
+val LiveRed = Color(0xFFE53935)
 val ZoneEurope = Color(0xFF4DA3FF)

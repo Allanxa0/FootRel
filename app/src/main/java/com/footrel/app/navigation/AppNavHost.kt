@@ -25,6 +25,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.footrel.app.data.AuthRepository
+import com.footrel.app.data.ChatRepository
+import com.footrel.app.data.FollowSamples
+import com.footrel.app.data.NewsRepository
+import com.footrel.app.data.PredictionRepository
+import com.footrel.app.ui.news.NewsScreen
+import com.footrel.app.ui.news.NewsViewModel
+import com.footrel.app.ui.profile.ProfileScreen
+import com.footrel.app.ui.profile.ProfileUi
 import com.footrel.app.data.MatchRepository
 import com.footrel.app.ui.auth.LoginScreen
 import com.footrel.app.ui.auth.LoginViewModel
@@ -44,12 +52,17 @@ private object Route {
     const val FOLLOW = "follow"
     const val GAMES = "games"
     const val FRIENDS = "friends"
+    const val NEWS = "news"
+    const val PROFILE = "profile"
 }
 
 @Composable
 fun AppNavHost(
     authRepository: AuthRepository,
     matchRepository: MatchRepository,
+    chatRepository: ChatRepository,
+    predictionRepository: PredictionRepository,
+    newsRepository: NewsRepository,
     navController: NavHostController = rememberNavController(),
 ) {
     var user by rememberSaveable { mutableStateOf<String?>(null) }
@@ -113,9 +126,11 @@ fun AppNavHost(
         composable(Route.FOLLOW) {
             FollowScreen(
                 viewModel = follow,
-                // Opened from home: go back to it. Opened after sign-in: replace with home.
+                // Opened from home or profile: go back there. Opened after sign-in: replace with home.
                 onDone = {
-                    if (!navController.popBackStack(Route.HOME, inclusive = false)) {
+                    if (navController.previousBackStackEntry != null) {
+                        navController.popBackStack()
+                    } else {
                         navController.navigate(Route.HOME) { popUpTo(Route.FOLLOW) { inclusive = true } }
                     }
                 },
@@ -128,12 +143,50 @@ fun AppNavHost(
         composable("match/{id}") { entry ->
             val id = requireNotNull(entry.arguments?.getString("id"))
             val starred by follow.starred.collectAsStateWithLifecycle()
+            val club by follow.favoriteClub.collectAsStateWithLifecycle()
+            val nation by follow.favoriteNation.collectAsStateWithLifecycle()
             MatchDetailScreen(
-                viewModel = viewModel(factory = viewModelFactory { initializer { DetailViewModel(matchRepository, id) } }),
+                viewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer { DetailViewModel(matchRepository, chatRepository, predictionRepository, id) }
+                    },
+                ),
                 starred = id in starred,
-                signedIn = user != null,
+                username = user,
+                // The chat shows the favorite club, or the national team when no club is chosen.
+                favoriteTeam = FollowSamples.clubs.find { it.code == club }
+                    ?: FollowSamples.nations.find { it.code == nation },
                 onStar = { follow.toggleStar(id) },
                 onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Route.NEWS) {
+            NewsScreen(
+                viewModel = viewModel(factory = viewModelFactory { initializer { NewsViewModel(newsRepository) } }),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Route.PROFILE) {
+            val name = user ?: return@composable
+            val followed by follow.followed.collectAsStateWithLifecycle()
+            val starred by follow.starred.collectAsStateWithLifecycle()
+            val club by follow.favoriteClub.collectAsStateWithLifecycle()
+            val nation by follow.favoriteNation.collectAsStateWithLifecycle()
+            val predictions by predictionRepository.made.collectAsStateWithLifecycle()
+            ProfileScreen(
+                profile = ProfileUi(
+                    username = name,
+                    favoriteClub = FollowSamples.clubs.find { it.code == club },
+                    favoriteNation = FollowSamples.nations.find { it.code == nation },
+                    following = (FollowSamples.clubs + FollowSamples.nations).filter { it.code in followed },
+                    favoriteMatches = starred.size,
+                    predictions = predictions,
+                ),
+                onBack = { navController.popBackStack() },
+                onClub = follow::setFavoriteClub,
+                onNation = follow::setFavoriteNation,
+                onEditFollowing = { navController.navigate(Route.FOLLOW) { launchSingleTop = true } },
+                onFriends = { navController.navigate(Route.FRIENDS) { launchSingleTop = true } },
             )
         }
         composable(Route.HOME) {
@@ -145,9 +198,12 @@ fun AppNavHost(
                 onGames = { navController.navigate(Route.GAMES) { launchSingleTop = true } },
                 onFriends = { navController.navigate(Route.FRIENDS) { launchSingleTop = true } },
                 onFavorites = { navController.navigate(Route.FOLLOW) },
+                onNews = { navController.navigate(Route.NEWS) { launchSingleTop = true } },
+                onProfile = { navController.navigate(Route.PROFILE) { launchSingleTop = true } },
                 onExit = {
                     user = null
                     follow.clear()
+                    predictionRepository.clear()
                     navController.navigate(Route.WELCOME) { popUpTo(Route.HOME) { inclusive = true } }
                 },
             )

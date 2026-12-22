@@ -15,88 +15,127 @@ import com.footrel.app.R
 import com.footrel.app.data.*
 import com.footrel.app.ui.components.*
 import com.footrel.app.ui.theme.*
+import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.footrel.app.ui.home.StarButton
 import com.footrel.app.ui.home.TeamBadge
 import java.time.format.DateTimeFormatter
 
-private val Tabs = listOf(
-    R.string.tab_events, R.string.tab_lineups, R.string.tab_stats,
-    R.string.tab_standings, R.string.tab_comments, R.string.tab_info,
-)
+private enum class DetailTab(@StringRes val label: Int) {
+    Predictions(R.string.tab_predictions),
+    Events(R.string.tab_events),
+    Lineups(R.string.tab_lineups),
+    Stats(R.string.tab_stats),
+    Standings(R.string.tab_standings),
+    Chat(R.string.tab_chat),
+    Info(R.string.tab_info),
+}
 
+/** [username] is null for guests. */
 @Composable
 fun MatchDetailScreen(
     viewModel: DetailViewModel,
     starred: Boolean,
-    signedIn: Boolean,
+    username: String?,
+    favoriteTeam: Team?,
     onStar: () -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val chat by viewModel.chat.collectAsStateWithLifecycle()
+    val poll by viewModel.poll.collectAsStateWithLifecycle()
+    var picked by rememberSaveable { mutableStateOf<DetailTab?>(null) }
+    val list = rememberLazyListState()
+
+    // Predictions close at kickoff, so only upcoming matches offer them, and there they come first.
+    val upcoming = (state as? DetailState.Success)?.detail?.match?.status == MatchStatus.Upcoming
+    val tabs = DetailTab.entries.filter { it != DetailTab.Predictions || upcoming }
+    val tab = picked?.takeIf { it in tabs } ?: tabs.first()
+
+    // Follows the conversation when a message arrives, not when the chat is first opened.
+    var seen by remember { mutableIntStateOf(0) }
+    LaunchedEffect(chat.messages.size) {
+        val arrived = seen > 0 && chat.messages.size > seen
+        seen = chat.messages.size
+        if (arrived && tab == DetailTab.Chat) list.animateScrollToItem(list.layoutInfo.totalItemsCount)
+    }
 
     ScreenBackground {
-        LazyColumn(
-            modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().safeDrawingPadding(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back), onBack)
-                    StarButton(starred, onStar, MaterialTheme.colorScheme.primary)
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().safeDrawingPadding()) {
+            LazyColumn(
+                state = list,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                        GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back), onBack)
+                        StarButton(starred, onStar)
+                    }
                 }
-            }
-            when (val current = state) {
-                DetailState.Loading -> item { CircularProgressIndicator() }
-                DetailState.Error -> item {
-                    SecondaryButton(stringResource(R.string.action_retry), viewModel::load)
-                }
-                is DetailState.Success -> {
-                    val detail = current.detail
-                    val match = detail.match
-                    item { Scoreboard(detail, viewModel::simulateGoal) }
-                    item {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(Tabs.size) { index ->
-                                FilterChip(
-                                    selected = tab == index,
-                                    onClick = { tab = index },
-                                    label = { Text(stringResource(Tabs[index]), Modifier.padding(vertical = 12.dp)) },
-                                    shape = CircleShape,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                    ),
-                                )
+                when (val current = state) {
+                    DetailState.Loading -> item { CircularProgressIndicator() }
+                    DetailState.Error -> item {
+                        SecondaryButton(stringResource(R.string.action_retry), viewModel::load)
+                    }
+                    is DetailState.Success -> {
+                        val detail = current.detail
+                        item { Scoreboard(detail, viewModel::simulateGoal) }
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(tabs, key = { it.name }) { option ->
+                                    FilterChip(
+                                        selected = tab == option,
+                                        onClick = { picked = option },
+                                        label = { Text(stringResource(option.label), Modifier.padding(vertical = 12.dp)) },
+                                        shape = CircleShape,
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
-                    item {
-                        Crossfade(tab, label = "detailTab") { selected ->
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                when (selected) {
-                                    0 -> Events(detail)
-                                    1 -> Lineups(detail)
-                                    2 -> Stats(detail)
-                                    3 -> Standings(detail)
-                                    4 -> Comments(current.comments, signedIn, viewModel::comment)
-                                    else -> {
-                                        match.league?.let { Text(it.displayName) }
-                                        Text(match.kickoff.format(DateTimeFormatter.ofPattern("d/M/yyyy · HH:mm")))
-                                        Text(stringResource(R.string.info_pending))
+                        if (tab == DetailTab.Chat) {
+                            // Separate items so a long conversation stays lazy.
+                            items(chat.messages, key = { it.id }) { ChatRow(it) }
+                        } else {
+                            item {
+                                Crossfade(tab, label = "detailTab") { selected ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        when (selected) {
+                                            DetailTab.Predictions -> Predictions(
+                                                detail, poll, username != null, viewModel::vote, viewModel::loadPoll,
+                                            )
+                                            DetailTab.Events -> Events(detail)
+                                            DetailTab.Lineups -> Lineups(detail)
+                                            DetailTab.Stats -> Stats(detail)
+                                            DetailTab.Standings -> Standings(detail)
+                                            DetailTab.Chat -> Unit
+                                            DetailTab.Info -> MatchInfo(detail.match)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+            }
+            if (state is DetailState.Success && tab == DetailTab.Chat) {
+                ChatInput(
+                    state = chat,
+                    username = username,
+                    onChange = viewModel::onDraft,
+                    onSend = {
+                        username?.let { viewModel.send(ChatAuthor(sampleUserId(it), it, favoriteTeam)) }
+                    },
+                )
             }
         }
     }
@@ -110,13 +149,25 @@ private fun Scoreboard(detail: MatchDetail, onSimulate: (Boolean) -> Unit) {
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = when {
-                    live != null -> stringResource(R.string.match_live_minute, live.minute)
-                    score != null -> stringResource(R.string.match_final)
-                    else -> match.kickoff.format(DateTimeFormatter.ofPattern("HH:mm"))
-                },
-                color = MaterialTheme.colorScheme.primary,
+                match.league?.displayName ?: stringResource(R.string.info_national),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Row(
+                Modifier.padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (live != null) LiveDot()
+                Text(
+                    text = when {
+                        live != null -> stringResource(R.string.match_live_minute, live.minute)
+                        score != null -> stringResource(R.string.match_final)
+                        else -> match.kickoff.format(DateTimeFormatter.ofPattern("HH:mm"))
+                    },
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(match.home, match.away).forEachIndexed { i, team ->
                     if (i == 1) {

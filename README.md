@@ -11,7 +11,7 @@ Android football app (news, matches, results, stats, teams, players) built with 
 - Home screen (first version): league selector (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1), featured matches and match list. It runs on **sample data** (made-up fixtures and scores), not real results.
 - Dark green theme based on the logo.
 
-Authentication is a placeholder (`UnavailableAuthRepository`); there is no backend. Search, "view all" and the Favorites, Standings and Settings tabs are not implemented yet.
+Authentication is a placeholder (`UnavailableAuthRepository`); there is no backend. Search, "view all" and the Settings tab are not implemented yet.
 
 ## Build and run
 
@@ -31,6 +31,9 @@ See `PROJECT_MAP.md` for a one-line description of every file. Changes are liste
 - Following feed, match stars, minigames placeholder and friends screen (sample data).
 - User menu, two-step follow flow (clubs, then national teams; not persisted), usernames.
 - Debug builds: user `admin` signs in without a password.
+
+- Match chat and winner predictions (upcoming matches), kept in memory with invented data.
+- News section with placeholder stories, and a user profile with favorite club and national team.
 
 ## Signing
 

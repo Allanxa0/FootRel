@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -41,7 +40,7 @@ enum class HomeTab(val icon: ImageVector?, @StringRes val label: Int) {
     Home(Icons.Filled.Home, R.string.tab_home),
     Favorites(Icons.Filled.Star, R.string.tab_favorites),
     Games(null, R.string.tab_games),
-    Table(Icons.AutoMirrored.Filled.List, R.string.tab_table),
+    News(null, R.string.tab_news),
     Settings(Icons.Filled.Settings, R.string.tab_settings),
 }
 
@@ -72,8 +71,9 @@ fun HomeNavBar(
 private fun NavItem(tab: HomeTab, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(tab.label)
     val colors = MaterialTheme.colorScheme
-    // The gamepad is not part of the core icon set, so it ships as a drawable.
-    val icon = tab.icon ?: ImageVector.vectorResource(R.drawable.ic_gamepad)
+    // The gamepad and newspaper are not part of the core icon set, so they ship as drawables.
+    val icon = tab.icon
+        ?: ImageVector.vectorResource(if (tab == HomeTab.News) R.drawable.ic_news else R.drawable.ic_gamepad)
     if (selected) {
         Row(
             modifier = Modifier

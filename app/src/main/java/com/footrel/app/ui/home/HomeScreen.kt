@@ -75,6 +75,8 @@ fun HomeScreen(
     onGames: () -> Unit,
     onFriends: () -> Unit,
     onMatch: (String) -> Unit,
+    onNews: () -> Unit,
+    onProfile: () -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -91,7 +93,7 @@ fun HomeScreen(
     }
 
     if (menuOpen) {
-        UserMenu(user, { menuOpen = false }, onFavorites, ::onSoon, onExit, onFriends)
+        UserMenu(user, { menuOpen = false }, onProfile, onFavorites, ::onSoon, onExit, onFriends)
     }
 
     ScreenBackground {
@@ -115,6 +117,7 @@ fun HomeScreen(
                 // Guests cannot follow teams yet.
                 if (it == HomeTab.Favorites && user != null) onFavorites()
                 else if (it == HomeTab.Games) onGames()
+                else if (it == HomeTab.News) onNews()
                 else if (it != HomeTab.Home) onSoon()
             },
             modifier = Modifier

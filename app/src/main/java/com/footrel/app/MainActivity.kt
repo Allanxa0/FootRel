@@ -13,7 +13,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.footrel.app.data.AuthRepository
 import com.footrel.app.data.MatchRepository
+import com.footrel.app.data.SampleChatRepository
 import com.footrel.app.data.SampleMatchRepository
+import com.footrel.app.data.SampleNewsRepository
+import com.footrel.app.data.SamplePredictionRepository
 import com.footrel.app.data.UnavailableAuthRepository
 import com.footrel.app.navigation.AppNavHost
 import com.footrel.app.ui.theme.FootrelTheme
@@ -35,9 +38,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             FootrelTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppNavHost(authRepository = authRepository, matchRepository = matchRepository)
+                    AppNavHost(
+                        authRepository = authRepository,
+                        matchRepository = matchRepository,
+                        chatRepository = chatRepository,
+                        predictionRepository = predictionRepository,
+                        newsRepository = newsRepository,
+                    )
                 }
             }
         }
+    }
+
+    // Kept for the whole process: these samples hold messages and votes that must survive rotation.
+    private companion object {
+        val chatRepository = SampleChatRepository()
+        val predictionRepository = SamplePredictionRepository()
+        val newsRepository = SampleNewsRepository()
     }
 }

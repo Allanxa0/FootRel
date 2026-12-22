@@ -68,12 +68,16 @@ class SampleMatchRepository : MatchRepository {
             unavailable = listOf("Keller" to AbsenceReason.Injured, "Brandt" to AbsenceReason.Injured),
         )
         val table = match.league?.let { standings(it) }.orEmpty()
+        val homeForm = form(match, match.home)
+        val awayForm = form(match, match.away)
         val score = when (val status = match.status) {
             is MatchStatus.Live -> status.score
             is MatchStatus.Finished -> status.score
             MatchStatus.Upcoming -> null
         }
-        if (score == null) return MatchDetail(match, emptyList(), home, away, emptyList(), table)
+        if (score == null) {
+            return MatchDetail(match, emptyList(), home, away, emptyList(), table, homeForm, awayForm)
+        }
 
         val last = (match.status as? MatchStatus.Live)?.minute ?: 90
         fun goals(count: Int, isHome: Boolean, team: Lineup) = List(count) {
@@ -83,7 +87,18 @@ class SampleMatchRepository : MatchRepository {
         val events = goals(score.home, true, home) + goals(score.away, false, away) +
             MatchEvent(last / 2, false, EventType.Yellow, away.starters[5].name) +
             MatchEvent(last * 3 / 4, true, EventType.Substitution, home.bench[0].name, home.starters[8].name)
-        return MatchDetail(match, events.sortedBy { it.minute }, home, away, sampleStats(), table)
+        return MatchDetail(match, events.sortedBy { it.minute }, home, away, sampleStats(), table, homeForm, awayForm)
+    }
+
+    /** Invented results against other sides of the same competition. */
+    private fun form(match: Match, team: Team): List<FormMatch> {
+        val pool = match.league?.let { teams.getValue(it) } ?: FollowSamples.nations
+        val scores = listOf(2 to 0, 1 to 1, 0 to 2, 3 to 1, 2 to 1)
+        val seed = team.code.hashCode().mod(scores.size)
+        return pool.filterNot { it.code == team.code }.take(scores.size).mapIndexed { i, opponent ->
+            val (scored, conceded) = scores[(seed + i) % scores.size]
+            FormMatch(opponent, scored, conceded)
+        }
     }
 
     private fun sampleStats(): List<StatPair> = listOf(

@@ -14,10 +14,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,9 +34,7 @@ import com.footrel.app.data.StatGroup
 import com.footrel.app.data.StatKind
 import com.footrel.app.data.StatPair
 import com.footrel.app.data.halfTimeScore
-import com.footrel.app.ui.components.AuthTextField
 import com.footrel.app.ui.components.GlassCard
-import com.footrel.app.ui.components.PrimaryButton
 import com.footrel.app.ui.home.TeamBadge
 import com.footrel.app.ui.theme.GlassBorder
 import java.time.format.DateTimeFormatter
@@ -218,25 +212,5 @@ private fun StatValue(text: String, leads: Boolean, modifier: Modifier, align: A
                 .background(if (leads) colors.primary else Color.Transparent)
                 .padding(horizontal = 12.dp, vertical = 4.dp),
         )
-    }
-}
-
-@Composable
-fun Comments(comments: List<String>, signedIn: Boolean, onSend: (String) -> Unit) {
-    var draft by rememberSaveable { mutableStateOf("") }
-    if (comments.isEmpty()) Text(stringResource(R.string.no_comments))
-    comments.forEach { text ->
-        GlassCard(Modifier.fillMaxWidth()) { Text(text, Modifier.padding(16.dp)) }
-    }
-    if (signedIn) {
-        AuthTextField(draft, { draft = it.take(280) }, stringResource(R.string.comment_hint))
-        PrimaryButton(stringResource(R.string.comment_send), {
-            if (draft.isNotBlank()) {
-                onSend(draft)
-                draft = ""
-            }
-        })
-    } else {
-        Text(stringResource(R.string.comment_guest))
     }
 }

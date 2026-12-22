@@ -45,6 +45,7 @@ import com.footrel.app.data.Lineup
 import com.footrel.app.data.Match
 import com.footrel.app.data.MatchDetail
 import com.footrel.app.data.MatchEvent
+import com.footrel.app.data.MatchStatus
 import com.footrel.app.data.Player
 import com.footrel.app.data.Team
 import com.footrel.app.ui.components.GlassCard
@@ -65,6 +66,9 @@ private val PlayerRowHeight = 92.dp
 fun Lineups(detail: MatchDetail) {
     val match = detail.match
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (match.status == MatchStatus.Upcoming) {
+            Text(stringResource(R.string.lineups_probable), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Pitch(detail)
         SectionTitle(R.string.coaches)
         TeamCards(match) { home ->

@@ -11,11 +11,23 @@ Package root: `app/src/main/java/com/footrel/app`
 | `data/AuthRepository.kt` | Authentication contract, error types, and the temporary `UnavailableAuthRepository` and debug-only `TestAuthRepository`. |
 | `data/MatchDetail.kt` | Match detail models: events, lineups (formation, bench, coach, unavailable players), grouped stats, league standings, and the half-time score helper. |
 | `ui/detail/MatchDetailScreen.kt` | Match detail screen: scoreboard with scorers, tab selector and tab content. |
-| `ui/detail/DetailTabs.kt` | Events timeline, grouped stats and comments tabs. |
+| `ui/detail/DetailTabs.kt` | Events timeline and grouped stats tabs. |
 | `ui/detail/Lineups.kt` | Lineups tab: both teams on one pitch, player avatars, coaches, bench and unavailable players. |
 | `ui/detail/Standings.kt` | Standings tab: league table with the match teams highlighted and a zone legend. |
 | `ui/detail/MatchIcons.kt` | `EventIcon`: vector icons for goals, cards and substitutions. |
-| `ui/detail/DetailViewModel.kt` | Match detail state, comments and the test-only goal simulation. |
+| `ui/detail/DetailViewModel.kt` | Match detail, chat and poll state, and the test-only goal simulation. |
+| `data/Chat.kt` | Chat message model, `ChatRepository` contract and in-memory sample. |
+| `data/Prediction.kt` | Poll models, `PredictionRepository` contract and in-memory sample. |
+| `data/News.kt` | News models, `NewsRepository` contract and placeholder stories. |
+| `data/User.kt` | Sample user ID and `ChatAuthor`. |
+| `ui/detail/Chat.kt` | Chat message row and input box. |
+| `ui/detail/Predictions.kt` | Winner poll and recent results of both teams. |
+| `ui/detail/MatchInfo.kt` | Info tab: one card per match fact. |
+| `ui/news/` | News screen and ViewModel (category filter, sample stories). |
+| `ui/profile/ProfileScreen.kt` | User profile: ID, counters, favorite club and nation, followed teams. |
+| `ui/components/Animations.kt` | `appear` entrance modifier and `LiveDot`. |
+| `ui/components/StarButton.kt` | Favorite match toggle. |
+| `ui/components/UserAvatar.kt` | Initial-based user picture placeholder. |
 | `ui/games/` | Minigames section (placeholders). |
 | `ui/friends/` | Friends section: add by ID and share link (UI only). |
 | `ui/components/SectionScreen.kt` | Layout shared by secondary sections. |
@@ -36,6 +48,6 @@ Package root: `app/src/main/java/com/footrel/app`
 | `ui/auth/Validation.kt` | Input validation rules and mapping of errors to user messages. |
 | `ui/auth/Login*.kt`, `Register*.kt` | Screen and ViewModel (state + actions) for login and registration. Both show the Google/Facebook buttons (UI only). |
 
-Resources: `res/values/strings.xml` (UI text, Spanish; `app_name` is the installed label, `brand_wordmark` the on-screen title), `res/values/themes.xml` and `res/values-v31/themes.xml` (app theme and system splash), `res/values/colors.xml` (splash background), `res/drawable-nodpi/logo.png` (brand logo, also used as launcher icon), `res/drawable/splash_icon.xml` (logo inset for the system splash), `res/drawable/ic_google.xml` and `ic_facebook.xml` (provider logos), `ic_ball.xml`, `ic_card.xml`, `ic_swap.xml`, `ic_person.xml` and `ic_medical.xml` (match event and player icons).
+Resources: `res/values/strings.xml` (UI text, Spanish; `app_name` is the installed label, `brand_wordmark` the on-screen title), `res/values/themes.xml` and `res/values-v31/themes.xml` (app theme and system splash), `res/values/colors.xml` (splash background), `res/drawable-nodpi/logo.png` (brand logo, also used as launcher icon), `res/drawable/splash_icon.xml` (logo inset for the system splash), `res/drawable/ic_google.xml` and `ic_facebook.xml` (provider logos), `ic_news.xml`, `ic_star_filled.xml`, `ic_ball.xml`, `ic_card.xml`, `ic_swap.xml`, `ic_person.xml` and `ic_medical.xml` (match event and player icons).
 
 CI: `.github/workflows/android.yml` builds the debug APK, publishes it, and smoke-runs the app on an emulator (screenshot + logcat as artifacts).

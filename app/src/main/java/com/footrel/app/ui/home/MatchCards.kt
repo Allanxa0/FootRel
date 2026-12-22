@@ -1,17 +1,6 @@
 package com.footrel.app.ui.home
 
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +40,8 @@ import com.footrel.app.data.Score
 import com.footrel.app.data.Team
 import com.footrel.app.ui.components.GlassCard
 import com.footrel.app.ui.components.GlassCardShape
+import com.footrel.app.ui.components.LiveDot
+import com.footrel.app.ui.components.StarButton
 import com.footrel.app.ui.theme.BrandEnd
 import com.footrel.app.ui.theme.BrandStart
 import java.time.format.DateTimeFormatter
@@ -58,7 +49,6 @@ import java.util.Locale
 
 private val DateFormat = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag("es"))
 private val TimeFormat = DateTimeFormatter.ofPattern("HH:mm")
-private val LiveDot = Color(0xFFE53935)
 
 // Placeholder crests until real team logos exist: a dark tint picked from the team code.
 private val BadgePalette = listOf(
@@ -117,7 +107,7 @@ fun FeaturedMatchCard(
             TeamColumn(match.away, ink, Modifier.weight(1f))
         }
     }
-    StarButton(starred, onStar, MaterialTheme.colorScheme.onPrimary, Modifier.align(Alignment.TopEnd))
+    StarButton(starred, onStar, Modifier.align(Alignment.TopEnd).padding(4.dp))
 }
 
 @Composable
@@ -146,7 +136,7 @@ fun MatchCard(
             TeamColumn(match.away, colors.onSurface, Modifier.weight(1f))
         }
     }
-    StarButton(starred, onStar, MaterialTheme.colorScheme.primary, Modifier.align(Alignment.TopEnd))
+    StarButton(starred, onStar, Modifier.align(Alignment.TopEnd).padding(4.dp))
 }
 
 @Composable
@@ -194,11 +184,17 @@ private fun MatchCenter(
             is MatchStatus.Live -> {
                 ScoreText(status.score, primary, scoreSize)
                 if (showDate) {
-                    Text(
-                        text = stringResource(R.string.match_live_minute, status.minute),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondary,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        LiveDot()
+                        Text(
+                            text = stringResource(R.string.match_live_minute, status.minute),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondary,
+                        )
+                    }
                 }
             }
             is MatchStatus.Finished -> {
@@ -240,7 +236,7 @@ private fun StatusPill(match: Match, ink: Color) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (match.status is MatchStatus.Live) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(LiveDot))
+            LiveDot()
         }
         Text(text = label, style = MaterialTheme.typography.labelMedium, color = ink)
     }
@@ -262,26 +258,5 @@ private fun matchDescription(match: Match): String {
                 R.string.match_desc_final,
                 match.home.name, status.score.home, match.away.name, status.score.away,
             )
-    }
-}
-
-/** Outline versus filled star, so the state does not depend on color; it pops when selected. */
-@Composable
-internal fun StarButton(starred: Boolean, onToggle: () -> Unit, tint: Color, modifier: Modifier = Modifier) {
-    val scale by animateFloatAsState(
-        targetValue = if (starred) 1.2f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "star",
-    )
-    IconToggleButton(checked = starred, onCheckedChange = { onToggle() }, modifier = modifier) {
-        Icon(
-            painter = if (starred) rememberVectorPainter(Icons.Filled.Star) else painterResource(R.drawable.ic_star_outline),
-            contentDescription = stringResource(R.string.action_follow_match),
-            tint = tint,
-            modifier = Modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-        )
     }
 }

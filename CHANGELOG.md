@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22
+
+### Added
+- News and profile are reachable: the news item replaces the standings item in the navigation bar and "Ver perfil" opens the profile.
+- Match chat, predictions tab (upcoming matches only, with sample recent results) and the redesigned info tab are connected to the match detail.
+- Favorite club and national team, kept in memory.
+
+### Changed
+- The match header shows the competition and a pulsing live dot; match cards use the new live dot and favorite star.
+- Line-ups are labeled as probable before kickoff.
+
+### Removed
+- Local match comments, replaced by the chat.
+
+### Fixed
+- Build failure caused by missing strings, colors, state and models used by the new screens.
+
 ## 2026-12-21
 
 ### Added

@@ -88,6 +88,9 @@ data class StandingRow(
     val goalDifference: Int get() = goalsFor - goalsAgainst
 }
 
+/** One recent result, seen from the side of the team it belongs to. */
+data class FormMatch(val opponent: Team, val goalsFor: Int, val goalsAgainst: Int)
+
 /** [standings] is empty when the match has no league table, as with national team matches. */
 data class MatchDetail(
     val match: Match,
@@ -96,6 +99,9 @@ data class MatchDetail(
     val away: Lineup,
     val stats: List<StatPair>,
     val standings: List<StandingRow>,
+    /** Latest results of each side, newest first. */
+    val homeForm: List<FormMatch>,
+    val awayForm: List<FormMatch>,
 )
 
 /** Score at the break, counting goals up to minute 45. */
