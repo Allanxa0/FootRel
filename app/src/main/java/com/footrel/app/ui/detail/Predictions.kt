@@ -67,7 +67,7 @@ fun Predictions(detail: MatchDetail, state: PollState, signedIn: Boolean, onVote
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 }
 

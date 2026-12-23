@@ -94,22 +94,4 @@ class DetailViewModel(
             }
         }
     }
-
-    // TEST ONLY: stands in for the live feed so goals can be tried on a live match.
-    fun simulateGoal(home: Boolean) = edit { current ->
-        val match = current.detail.match
-        val live = match.status as? MatchStatus.Live ?: return@edit current
-        val score = live.score.run { if (home) copy(home = this.home + 1) else copy(away = away + 1) }
-        val team = if (home) current.detail.home else current.detail.away
-        val goal = MatchEvent(live.minute, home, EventType.Goal, team.starters[9].name)
-        current.copy(
-            detail = current.detail.copy(
-                match = match.copy(status = live.copy(score = score)),
-                events = current.detail.events + goal,
-            ),
-        )
-    }
-
-    private fun edit(change: (DetailState.Success) -> DetailState.Success) =
-        _state.update { if (it is DetailState.Success) change(it) else it }
 }

@@ -20,6 +20,7 @@ import com.footrel.app.ui.theme.GlassBorder
 import com.footrel.app.ui.theme.GlassFill
 import com.footrel.app.ui.theme.GreenGlow
 import com.footrel.app.ui.theme.GreenTop
+import com.footrel.app.ui.theme.LocalPureBlack
 
 val GlassCardShape = RoundedCornerShape(28.dp)
 val GlassStroke = BorderStroke(1.dp, GlassBorder)
@@ -30,12 +31,14 @@ fun ScreenBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val base = MaterialTheme.colorScheme.background
+    val black = LocalPureBlack.current
+    val base = if (black) Color.Black else MaterialTheme.colorScheme.background
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(base)
             .drawBehind {
+                if (black) return@drawBehind
                 drawRect(Brush.verticalGradient(listOf(GreenTop, base), endY = size.height * 0.65f))
                 drawRect(
                     Brush.radialGradient(

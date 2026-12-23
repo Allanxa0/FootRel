@@ -30,9 +30,6 @@ import com.footrel.app.ui.theme.BrandStart
 import com.footrel.app.ui.theme.GreenDeep
 import com.footrel.app.ui.theme.Ink
 import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val DateFormat = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.forLanguageTag("es"))
 
 @get:StringRes
 private val NewsCategory.label: Int
@@ -95,7 +92,7 @@ private fun NewsCard(item: NewsItem, featured: Boolean, modifier: Modifier) {
                 if (!featured) NewsArt(Modifier.size(72.dp).clip(GlassCardShape))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "${stringResource(item.category.label)} · ${item.publishedAt.format(DateFormat)}",
+                        "${stringResource(item.category.label)} · ${item.publishedAt.format(DateTimeFormatter.ofPattern("d MMM · HH:mm", appLocale()))}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )

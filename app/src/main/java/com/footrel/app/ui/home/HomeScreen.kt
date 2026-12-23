@@ -60,6 +60,7 @@ import com.footrel.app.data.League
 import com.footrel.app.ui.components.GlassIconButton
 import com.footrel.app.ui.components.ScreenBackground
 import com.footrel.app.ui.components.SecondaryButton
+import com.footrel.app.ui.components.appear
 import com.footrel.app.ui.theme.BrandEnd
 import com.footrel.app.ui.theme.BrandStart
 import com.footrel.app.ui.theme.GlassBorder
@@ -77,23 +78,31 @@ fun HomeScreen(
     onMatch: (String) -> Unit,
     onNews: () -> Unit,
     onProfile: () -> Unit,
+    onSearch: () -> Unit,
+    onViewAll: () -> Unit,
+    onSettings: () -> Unit,
+    onNotifications: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val soon = stringResource(R.string.home_soon)
+    val guestFavorites = stringResource(R.string.home_guest_favorites)
 
-    // Sections that do not exist yet answer with a message instead of doing nothing.
-    fun onSoon() {
+    // Guests cannot follow teams, so they are told why instead of nothing happening.
+    fun onGuestFavorites() {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(soon)
+            snackbar.showSnackbar(guestFavorites)
         }
     }
 
     if (menuOpen) {
-        UserMenu(user, { menuOpen = false }, onProfile, onFavorites, ::onSoon, onExit, onFriends)
+        UserMenu(
+            user, { menuOpen = false }, onProfile, onFavorites,
+            onNotifications, onSettings, onHelp, onExit, onFriends,
+        )
     }
 
     ScreenBackground {
@@ -102,7 +111,8 @@ fun HomeScreen(
                 state = state,
                 onLeagueSelected = viewModel::onLeagueSelected,
                 onRetry = viewModel::retry,
-                onSoon = ::onSoon,
+                onSearch = onSearch,
+                onViewAll = onViewAll,
                 onStar = onStar,
                 onFriends = onFriends,
                 onMatch = onMatch,
@@ -114,11 +124,13 @@ fun HomeScreen(
         HomeNavBar(
             selected = HomeTab.Home,
             onSelect = {
-                // Guests cannot follow teams yet.
-                if (it == HomeTab.Favorites && user != null) onFavorites()
-                else if (it == HomeTab.Games) onGames()
-                else if (it == HomeTab.News) onNews()
-                else if (it != HomeTab.Home) onSoon()
+                when (it) {
+                    HomeTab.Home -> Unit
+                    HomeTab.Favorites -> if (user != null) onFavorites() else onGuestFavorites()
+                    HomeTab.Games -> onGames()
+                    HomeTab.News -> onNews()
+                    HomeTab.Settings -> onSettings()
+                }
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -140,7 +152,8 @@ private fun HomeFeed(
     state: HomeState,
     onLeagueSelected: (League?) -> Unit,
     onRetry: () -> Unit,
-    onSoon: () -> Unit,
+    onSearch: () -> Unit,
+    onViewAll: () -> Unit,
     onStar: (String) -> Unit,
     onFriends: () -> Unit,
     onMatch: (String) -> Unit,
@@ -157,7 +170,7 @@ private fun HomeFeed(
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { HomeHeader(user, onUserClick, onFriends, onSearch = onSoon, modifier = sidePadding) }
+        item { HomeHeader(user, onUserClick, onFriends, onSearch, modifier = sidePadding) }
         item { LeagueChips(selected = state.league, onSelect = onLeagueSelected) }
 
         when (val content = state.content) {
@@ -198,14 +211,14 @@ private fun HomeFeed(
                     SectionHeader(
                         title = stringResource(R.string.home_featured),
                         actionLabel = stringResource(R.string.action_view_all),
-                        onAction = onSoon,
+                        onAction = onViewAll,
                         modifier = sidePadding,
                     )
                 }
                 item {
                     // Keyed by league so a new league starts on its first featured match.
                     key(state.league) {
-                        FeaturedPager(content, state.starred, onStar, onMatch, modifier = sidePadding)
+                        FeaturedPager(content, state.starred, onStar, onMatch, modifier = sidePadding.appear())
                     }
                 }
                 listOf(
@@ -225,7 +238,7 @@ private fun HomeFeed(
                                 starred = match.id in state.starred,
                                 onStar = { onStar(match.id) },
                                 onClick = { onMatch(match.id) },
-                                modifier = Modifier.animateItem().then(sidePadding),
+                                modifier = Modifier.animateItem().then(sidePadding).appear(1),
                             )
                         }
                     }

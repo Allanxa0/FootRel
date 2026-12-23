@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-22 (matches, settings, minigames, friends)
+
+### Added
+- Match summary tab for finished matches: result, half-time score, top scorer, key moments, headline stats and a share button (sample data).
+- Share button in the match header, available before, during and after a match.
+- Settings: account, language (device, Spanish, English), appearance (brand green or pure black), reduced motion, notifications, privacy and security, help and about. Device preferences are saved; account actions explain they need a server.
+- English translation of the interface.
+- Three playable minigames (penalty shootout, football trivia, guess the player) with points and best scores kept in memory.
+- Friends: list with one example friend, detail sheet, challenge, removal, invite, requests by ID with validation and a minigame ranking.
+- Matches screen with search and filters (live, upcoming, finished, favorites), opened from the search icon and "Ver todo".
+- Subtle entrance, press and content transitions.
+
+### Changed
+- Events and stats tabs appear only once a match has started; standings only when the match has a league table.
+- Minigames hub redesigned with a score banner, a football section and a friends shortcut.
+- The settings tab and the menu entries for notifications, settings and help open real screens.
+- Sample matches include more events and a two-goal scorer.
+- `BuildConfig` generation is enabled to show the app version.
+
+### Removed
+- Test goal buttons and the unused `GoalCrest`.
+
 ## 2026-12-22
 
 ### Added

@@ -42,6 +42,28 @@ import com.footrel.app.ui.home.HomeScreen
 import com.footrel.app.ui.home.HomeViewModel
 import com.footrel.app.ui.splash.SplashScreen
 import com.footrel.app.ui.welcome.WelcomeScreen
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.footrel.app.data.FriendRepository
+import com.footrel.app.data.Game
+import com.footrel.app.data.GameScoreRepository
+import com.footrel.app.data.SettingsRepository
+import com.footrel.app.ui.friends.FriendsViewModel
+import com.footrel.app.ui.games.PenaltyScreen
+import com.footrel.app.ui.games.PenaltyViewModel
+import com.footrel.app.ui.games.PlayerScreen
+import com.footrel.app.ui.games.PlayerViewModel
+import com.footrel.app.ui.games.TriviaScreen
+import com.footrel.app.ui.games.TriviaViewModel
+import com.footrel.app.ui.matches.MatchesScreen
+import com.footrel.app.ui.matches.MatchesViewModel
+import com.footrel.app.ui.settings.AboutScreen
+import com.footrel.app.ui.settings.HelpScreen
+import com.footrel.app.ui.settings.NotificationsScreen
+import com.footrel.app.ui.settings.PrivacyScreen
+import com.footrel.app.ui.settings.SettingsPage
+import com.footrel.app.ui.settings.SettingsScreen
+import com.footrel.app.ui.theme.LocalReduceMotion
 
 private object Route {
     const val SPLASH = "splash"
@@ -54,6 +76,11 @@ private object Route {
     const val FRIENDS = "friends"
     const val NEWS = "news"
     const val PROFILE = "profile"
+    const val SETTINGS = "settings"
+    const val SETTINGS_PAGE = "settings/{page}"
+    const val MATCHES = "matches/{search}"
+    const val MATCH = "match/{id}"
+    const val GAME = "game/{game}"
 }
 
 @Composable
@@ -63,6 +90,9 @@ fun AppNavHost(
     chatRepository: ChatRepository,
     predictionRepository: PredictionRepository,
     newsRepository: NewsRepository,
+    friendRepository: FriendRepository,
+    scoreRepository: GameScoreRepository,
+    settingsRepository: SettingsRepository,
     navController: NavHostController = rememberNavController(),
 ) {
     var user by rememberSaveable { mutableStateOf<String?>(null) }
@@ -84,14 +114,37 @@ fun AppNavHost(
         popUpTo(Route.WELCOME) { inclusive = true }
     }
 
+    fun open(route: String) = navController.navigate(route) { launchSingleTop = true }
+
+    // Also the way guests reach the sign-in screens: the session data is dropped either way.
+    fun signOut() {
+        user = null
+        follow.clear()
+        predictionRepository.clear()
+        friendRepository.reset()
+        scoreRepository.reset()
+        navController.navigate(Route.WELCOME) { popUpTo(Route.HOME) { inclusive = true } }
+    }
+
+    val reduceMotion = LocalReduceMotion.current
+
     // Short fade plus a small slide; back navigation mirrors the direction.
     NavHost(
         navController = navController,
         startDestination = Route.SPLASH,
-        enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 10 } },
-        exitTransition = { fadeOut(tween(120)) },
-        popEnterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 10 } },
-        popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(220)) { it / 10 } },
+        enterTransition = {
+            if (reduceMotion) EnterTransition.None
+            else fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 10 }
+        },
+        exitTransition = { if (reduceMotion) ExitTransition.None else fadeOut(tween(120)) },
+        popEnterTransition = {
+            if (reduceMotion) EnterTransition.None
+            else fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 10 }
+        },
+        popExitTransition = {
+            if (reduceMotion) ExitTransition.None
+            else fadeOut(tween(120)) + slideOutHorizontally(tween(220)) { it / 10 }
+        },
     ) {
         composable(Route.SPLASH) {
             SplashScreen(
@@ -136,11 +189,76 @@ fun AppNavHost(
                 },
             )
         }
-        composable(Route.GAMES) { GamesScreen(onBack = { navController.popBackStack() }) }
-        composable(Route.FRIENDS) {
-            FriendsScreen(signedIn = user != null, onBack = { navController.popBackStack() })
+        composable(Route.GAMES) {
+            val scores by scoreRepository.scores.collectAsStateWithLifecycle()
+            GamesScreen(
+                scores = scores,
+                onPlay = { open("game/${it.name}") },
+                onFriends = { open(Route.FRIENDS) },
+                onBack = { navController.popBackStack() },
+            )
         }
-        composable("match/{id}") { entry ->
+        composable(Route.GAME) { entry ->
+            val back: () -> Unit = { navController.popBackStack() }
+            when (Game.valueOf(requireNotNull(entry.arguments?.getString("game")))) {
+                Game.Penalties -> PenaltyScreen(
+                    viewModel(factory = viewModelFactory { initializer { PenaltyViewModel(scoreRepository) } }),
+                    back,
+                )
+                Game.Trivia -> TriviaScreen(
+                    viewModel(factory = viewModelFactory { initializer { TriviaViewModel(scoreRepository) } }),
+                    back,
+                )
+                Game.Player -> PlayerScreen(
+                    viewModel(factory = viewModelFactory { initializer { PlayerViewModel(scoreRepository) } }),
+                    back,
+                )
+            }
+        }
+        composable(Route.FRIENDS) {
+            val scores by scoreRepository.scores.collectAsStateWithLifecycle()
+            FriendsScreen(
+                viewModel = viewModel(factory = viewModelFactory { initializer { FriendsViewModel(friendRepository) } }),
+                username = user,
+                points = scores.points,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Route.SETTINGS) {
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle()
+            SettingsScreen(
+                user = user,
+                settings = settings,
+                onChange = settingsRepository::update,
+                onBack = { navController.popBackStack() },
+                onProfile = { open(Route.PROFILE) },
+                onFollowing = { open(Route.FOLLOW) },
+                onPage = { open("settings/${it.name}") },
+                onSignOut = ::signOut,
+            )
+        }
+        composable(Route.SETTINGS_PAGE) { entry ->
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle()
+            val back: () -> Unit = { navController.popBackStack() }
+            when (SettingsPage.valueOf(requireNotNull(entry.arguments?.getString("page")))) {
+                SettingsPage.Notifications -> NotificationsScreen(settings, settingsRepository::update, back)
+                SettingsPage.Privacy -> PrivacyScreen(user != null, settings, settingsRepository::update, back)
+                SettingsPage.Help -> HelpScreen(back)
+                SettingsPage.About -> AboutScreen(back)
+            }
+        }
+        composable(Route.MATCHES) { entry ->
+            MatchesScreen(
+                viewModel = viewModel(
+                    factory = viewModelFactory { initializer { MatchesViewModel(matchRepository, follow.starred) } },
+                ),
+                search = entry.arguments?.getString("search").toBoolean(),
+                onMatch = { open("match/$it") },
+                onStar = follow::toggleStar,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Route.MATCH) { entry ->
             val id = requireNotNull(entry.arguments?.getString("id"))
             val starred by follow.starred.collectAsStateWithLifecycle()
             val club by follow.favoriteClub.collectAsStateWithLifecycle()
@@ -200,12 +318,12 @@ fun AppNavHost(
                 onFavorites = { navController.navigate(Route.FOLLOW) },
                 onNews = { navController.navigate(Route.NEWS) { launchSingleTop = true } },
                 onProfile = { navController.navigate(Route.PROFILE) { launchSingleTop = true } },
-                onExit = {
-                    user = null
-                    follow.clear()
-                    predictionRepository.clear()
-                    navController.navigate(Route.WELCOME) { popUpTo(Route.HOME) { inclusive = true } }
-                },
+                onExit = ::signOut,
+                onSearch = { open("matches/true") },
+                onViewAll = { open("matches/false") },
+                onSettings = { open(Route.SETTINGS) },
+                onNotifications = { open("settings/${SettingsPage.Notifications.name}") },
+                onHelp = { open("settings/${SettingsPage.Help.name}") },
             )
         }
     }

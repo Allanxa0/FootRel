@@ -46,7 +46,7 @@ private val TimeFormat = DateTimeFormatter.ofPattern("HH:mm")
 @Composable
 fun Events(detail: MatchDetail) {
     if (detail.events.isEmpty()) {
-        Text(stringResource(R.string.not_started))
+        Text(stringResource(R.string.events_empty))
         return
     }
     val match = detail.match
@@ -67,7 +67,7 @@ fun Events(detail: MatchDetail) {
 }
 
 @Composable
-private fun EventRow(event: MatchEvent) {
+internal fun EventRow(event: MatchEvent) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = if (event.home) Arrangement.Start else Arrangement.End,
@@ -132,7 +132,7 @@ private val StatGroup.title: Int
     }
 
 @get:StringRes
-private val Stat.label: Int
+internal val Stat.label: Int
     get() = when (this) {
         Stat.Possession -> R.string.stat_possession
         Stat.ExpectedGoals -> R.string.stat_expected_goals
@@ -155,7 +155,7 @@ private val Stat.label: Int
         Stat.RedCards -> R.string.stat_red_cards
     }
 
-private fun Stat.format(value: Double): String = when (kind) {
+internal fun Stat.format(value: Double): String = when (kind) {
     StatKind.Percent -> "${value.roundToInt()}%"
     StatKind.Decimal -> "%.2f".format(value)
     StatKind.Count -> value.roundToInt().toString()
@@ -165,7 +165,7 @@ private fun Stat.format(value: Double): String = when (kind) {
 @Composable
 fun Stats(detail: MatchDetail) {
     if (detail.stats.isEmpty()) {
-        Text(stringResource(R.string.not_started))
+        Text(stringResource(R.string.stats_empty))
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

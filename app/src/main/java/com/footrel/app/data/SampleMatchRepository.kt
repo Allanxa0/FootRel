@@ -82,11 +82,13 @@ class SampleMatchRepository : MatchRepository {
         val last = (match.status as? MatchStatus.Live)?.minute ?: 90
         fun goals(count: Int, isHome: Boolean, team: Lineup) = List(count) {
             val minute = last * (it + 1) / (count + 1)
-            MatchEvent(minute, isHome, EventType.Goal, team.starters[10 - it % 3].name, team.starters[7].name)
+            MatchEvent(minute, isHome, EventType.Goal, team.starters[10 - it % 2].name, team.starters[7].name)
         }
         val events = goals(score.home, true, home) + goals(score.away, false, away) +
             MatchEvent(last / 2, false, EventType.Yellow, away.starters[5].name) +
-            MatchEvent(last * 3 / 4, true, EventType.Substitution, home.bench[0].name, home.starters[8].name)
+            MatchEvent(last * 3 / 4, true, EventType.Substitution, home.bench[0].name, home.starters[6].name) +
+            MatchEvent(last * 4 / 5, false, EventType.Substitution, away.bench[0].name, away.starters[6].name) +
+            MatchEvent(last * 9 / 10, true, EventType.Yellow, home.starters[2].name)
         return MatchDetail(match, events.sortedBy { it.minute }, home, away, sampleStats(), table, homeForm, awayForm)
     }
 

@@ -3,6 +3,11 @@ package com.footrel.app.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -87,6 +92,25 @@ fun StarButton(starred: Boolean, onToggle: () -> Unit, modifier: Modifier = Modi
                     scaleY = pop.value
                 },
             )
+        }
+    }
+}
+
+/** Same medallion as the unselected star, so both header actions read as a pair. */
+@Composable
+fun ShareButton(contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier.pressScale(source).size(48.dp).clip(CircleShape)
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).background(Ink.copy(alpha = 0.72f))
+                .border(1.5.dp, Lime.copy(alpha = 0.55f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Share, contentDescription, tint = Lime, modifier = Modifier.size(18.dp))
         }
     }
 }

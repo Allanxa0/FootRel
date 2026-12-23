@@ -16,7 +16,13 @@ import com.footrel.app.data.*
 import com.footrel.app.ui.components.*
 import com.footrel.app.ui.theme.*
 import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,6 +32,7 @@ import com.footrel.app.ui.home.TeamBadge
 import java.time.format.DateTimeFormatter
 
 private enum class DetailTab(@StringRes val label: Int) {
+    Summary(R.string.tab_summary),
     Predictions(R.string.tab_predictions),
     Events(R.string.tab_events),
     Lineups(R.string.tab_lineups),
@@ -33,6 +40,45 @@ private enum class DetailTab(@StringRes val label: Int) {
     Standings(R.string.tab_standings),
     Chat(R.string.tab_chat),
     Info(R.string.tab_info),
+}
+
+// Events and stats only exist once the ball rolls; predictions close at kickoff.
+private fun tabsFor(detail: MatchDetail): List<DetailTab> {
+    val status = detail.match.status
+    return DetailTab.entries.filter {
+        when (it) {
+            DetailTab.Summary -> status is MatchStatus.Finished
+            DetailTab.Predictions -> status == MatchStatus.Upcoming
+            DetailTab.Events, DetailTab.Stats -> status != MatchStatus.Upcoming
+            DetailTab.Standings -> detail.standings.isNotEmpty()
+            else -> true
+        }
+    }
+}
+
+/** Sends the match through any app on the device, at any stage of the match. */
+@Composable
+private fun ShareMatchButton(match: Match) {
+    val context = LocalContext.current
+    val competition = match.league?.displayName ?: stringResource(R.string.info_national)
+    val line = when (val status = match.status) {
+        MatchStatus.Upcoming -> stringResource(
+            R.string.share_upcoming,
+            match.home.name,
+            match.away.name,
+            match.kickoff.format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", appLocale())),
+        )
+        is MatchStatus.Live -> stringResource(
+            R.string.share_live,
+            status.minute, match.home.name, status.score.home, status.score.away, match.away.name,
+        )
+        is MatchStatus.Finished -> stringResource(
+            R.string.share_finished,
+            match.home.name, status.score.home, status.score.away, match.away.name,
+        )
+    }
+    val text = "$line\n$competition\n" + stringResource(R.string.share_footer)
+    ShareButton(stringResource(R.string.action_share_match), { context.shareText(text) })
 }
 
 /** [username] is null for guests. */
@@ -51,10 +97,9 @@ fun MatchDetailScreen(
     var picked by rememberSaveable { mutableStateOf<DetailTab?>(null) }
     val list = rememberLazyListState()
 
-    // Predictions close at kickoff, so only upcoming matches offer them, and there they come first.
-    val upcoming = (state as? DetailState.Success)?.detail?.match?.status == MatchStatus.Upcoming
-    val tabs = DetailTab.entries.filter { it != DetailTab.Predictions || upcoming }
-    val tab = picked?.takeIf { it in tabs } ?: tabs.first()
+    val detail = (state as? DetailState.Success)?.detail
+    val tabs = detail?.let(::tabsFor).orEmpty()
+    val tab = picked?.takeIf { it in tabs } ?: tabs.firstOrNull()
 
     // Follows the conversation when a message arrives, not when the chat is first opened.
     var seen by remember { mutableIntStateOf(0) }
@@ -73,9 +118,12 @@ fun MatchDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item {
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back), onBack)
-                        StarButton(starred, onStar)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (detail != null) ShareMatchButton(detail.match)
+                            StarButton(starred, onStar)
+                        }
                     }
                 }
                 when (val current = state) {
@@ -85,7 +133,7 @@ fun MatchDetailScreen(
                     }
                     is DetailState.Success -> {
                         val detail = current.detail
-                        item { Scoreboard(detail, viewModel::simulateGoal) }
+                        item { Scoreboard(detail) }
                         item {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(tabs, key = { it.name }) { option ->
@@ -107,9 +155,17 @@ fun MatchDetailScreen(
                             items(chat.messages, key = { it.id }) { ChatRow(it) }
                         } else {
                             item {
-                                Crossfade(tab, label = "detailTab") { selected ->
+                                AnimatedContent(
+                                    targetState = tab,
+                                    transitionSpec = {
+                                        (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 24 }) togetherWith
+                                            fadeOut(tween(90))
+                                    },
+                                    label = "detailTab",
+                                ) { selected ->
                                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         when (selected) {
+                                            DetailTab.Summary -> Summary(detail)
                                             DetailTab.Predictions -> Predictions(
                                                 detail, poll, username != null, viewModel::vote, viewModel::loadPoll,
                                             )
@@ -117,8 +173,8 @@ fun MatchDetailScreen(
                                             DetailTab.Lineups -> Lineups(detail)
                                             DetailTab.Stats -> Stats(detail)
                                             DetailTab.Standings -> Standings(detail)
-                                            DetailTab.Chat -> Unit
                                             DetailTab.Info -> MatchInfo(detail.match)
+                                            DetailTab.Chat, null -> Unit
                                         }
                                     }
                                 }
@@ -142,11 +198,11 @@ fun MatchDetailScreen(
 }
 
 @Composable
-private fun Scoreboard(detail: MatchDetail, onSimulate: (Boolean) -> Unit) {
+private fun Scoreboard(detail: MatchDetail) {
     val match = detail.match
     val live = match.status as? MatchStatus.Live
     val score = live?.score ?: (match.status as? MatchStatus.Finished)?.score
-    GlassCard(Modifier.fillMaxWidth()) {
+    GlassCard(Modifier.fillMaxWidth().appear()) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 match.league?.displayName ?: stringResource(R.string.info_national),
@@ -184,12 +240,6 @@ private fun Scoreboard(detail: MatchDetail, onSimulate: (Boolean) -> Unit) {
             }
             // Scorers sit well below the crests so the score row stays uncluttered.
             Scorers(detail.events)
-            if (live != null) {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween) {
-                    TextButton(onClick = { onSimulate(true) }) { Text(stringResource(R.string.test_goal)) }
-                    TextButton(onClick = { onSimulate(false) }) { Text(stringResource(R.string.test_goal)) }
-                }
-            }
         }
     }
 }

@@ -26,17 +26,18 @@ import com.footrel.app.ui.components.appear
 import com.footrel.app.ui.theme.GlassFill
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
-import java.util.Locale
+import com.footrel.app.ui.components.appLocale
 
-private val Spanish = Locale.forLanguageTag("es")
-private val DayFormat = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy", Spanish)
 private val HourFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Match facts as one card each. Backend: stadium and referee come with the match detail. */
 @Composable
 fun MatchInfo(match: Match) {
     val pending = stringResource(R.string.info_pending)
+    val locale = appLocale()
+    val dayFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         InfoRow(
             Icons.Filled.Star,
@@ -47,7 +48,7 @@ fun MatchInfo(match: Match) {
         InfoRow(
             Icons.Filled.DateRange,
             stringResource(R.string.info_date),
-            match.kickoff.format(DayFormat).replaceFirstChar { it.titlecase(Spanish) },
+            match.kickoff.format(dayFormat).replaceFirstChar { it.titlecase(locale) },
             Modifier.appear(1),
         )
         val days = ChronoUnit.DAYS.between(LocalDate.now(), match.kickoff.toLocalDate()).toInt()

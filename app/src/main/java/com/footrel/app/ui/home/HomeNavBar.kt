@@ -2,6 +2,7 @@ package com.footrel.app.ui.home
 
 import androidx.compose.ui.res.vectorResource
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ fun HomeNavBar(
             .shadow(16.dp, CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+            .animateContentSize()
             .border(GlassStroke, CircleShape)
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),

@@ -109,3 +109,16 @@ fun MatchDetail.halfTimeScore(): Score = Score(
     events.count { it.type == EventType.Goal && it.home && it.minute <= 45 },
     events.count { it.type == EventType.Goal && !it.home && it.minute <= 45 },
 )
+
+/** The player who scored more than anyone else in the match. */
+data class TopScorer(val player: String, val home: Boolean, val goals: Int)
+
+/** Null when nobody scored or several players share the lead. */
+fun MatchDetail.topScorer(): TopScorer? {
+    val scorers = events.filter { it.type == EventType.Goal }
+        .groupingBy { it.home to it.player }
+        .eachCount()
+    val most = scorers.values.maxOrNull() ?: return null
+    val (side, player) = scorers.filterValues { it == most }.keys.singleOrNull() ?: return null
+    return TopScorer(player, side, most)
+}

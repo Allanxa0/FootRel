@@ -45,9 +45,11 @@ import com.footrel.app.ui.components.StarButton
 import com.footrel.app.ui.theme.BrandEnd
 import com.footrel.app.ui.theme.BrandStart
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.footrel.app.ui.components.appLocale
+import com.footrel.app.ui.components.pressScale
 
-private val DateFormat = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag("es"))
 private val TimeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 // Placeholder crests until real team logos exist: a dark tint picked from the team code.
@@ -120,11 +122,13 @@ fun MatchCard(
 ) = Box(modifier) {
     val colors = MaterialTheme.colorScheme
     val description = matchDescription(match)
+    val source = remember { MutableInteractionSource() }
     GlassCard(
         modifier = Modifier
+            .pressScale(source)
             .fillMaxWidth()
             .clip(GlassCardShape)
-            .clickable(onClick = onClick)
+            .clickable(source, LocalIndication.current, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description },
     ) {
         Row(
@@ -169,7 +173,7 @@ private fun MatchCenter(
             MatchStatus.Upcoming -> {
                 if (showDate) {
                     Text(
-                        text = match.kickoff.format(DateFormat),
+                        text = match.kickoff.format(dateFormat()),
                         style = MaterialTheme.typography.bodySmall,
                         color = secondary,
                     )
@@ -223,7 +227,7 @@ private fun ScoreText(score: Score, color: Color, size: TextUnit) {
 @Composable
 private fun StatusPill(match: Match, ink: Color) {
     val label = when (val status = match.status) {
-        MatchStatus.Upcoming -> match.kickoff.format(DateFormat)
+        MatchStatus.Upcoming -> match.kickoff.format(dateFormat())
         is MatchStatus.Live -> stringResource(R.string.match_live_minute, status.minute)
         is MatchStatus.Finished -> stringResource(R.string.match_final)
     }
@@ -243,11 +247,14 @@ private fun StatusPill(match: Match, ink: Color) {
 }
 
 @Composable
+private fun dateFormat(): DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", appLocale())
+
+@Composable
 private fun matchDescription(match: Match): String {
     val time = remember(match.kickoff) { match.kickoff.format(TimeFormat) }
     return when (val status = match.status) {
         MatchStatus.Upcoming ->
-            stringResource(R.string.match_desc_upcoming, match.home.name, match.away.name, match.kickoff.format(DateFormat), time)
+            stringResource(R.string.match_desc_upcoming, match.home.name, match.away.name, match.kickoff.format(dateFormat()), time)
         is MatchStatus.Live ->
             stringResource(
                 R.string.match_desc_live,

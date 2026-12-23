@@ -13,12 +13,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.footrel.app.ui.theme.LiveRed
+import com.footrel.app.ui.theme.LocalReduceMotion
 
 /**
  * Fades and slides content in when it first appears; [order] staggers siblings.
@@ -26,8 +30,14 @@ import com.footrel.app.ui.theme.LiveRed
  */
 @Composable
 fun Modifier.appear(order: Int = 0): Modifier {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(durationMillis = 320, delayMillis = order * 60)) }
+    // Saved so lazy lists do not replay the entrance when an item scrolls back.
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val skip = shown || LocalReduceMotion.current
+    val progress = remember { Animatable(if (skip) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        shown = true
+        progress.animateTo(1f, tween(durationMillis = 320, delayMillis = order.coerceAtMost(6) * 60))
+    }
     return graphicsLayer {
         alpha = progress.value
         translationY = (1f - progress.value) * 16.dp.toPx()
@@ -44,5 +54,6 @@ fun LiveDot(modifier: Modifier = Modifier, color: Color = LiveRed) {
         animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
         label = "liveFade",
     )
-    Box(modifier.size(8.dp).graphicsLayer { alpha = fade }.background(color, CircleShape))
+    val still = LocalReduceMotion.current
+    Box(modifier.size(8.dp).graphicsLayer { alpha = if (still) 1f else fade }.background(color, CircleShape))
 }
