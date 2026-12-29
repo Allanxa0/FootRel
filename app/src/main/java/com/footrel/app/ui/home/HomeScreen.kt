@@ -31,24 +31,18 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -58,18 +52,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.footrel.app.R
 import com.footrel.app.data.League
 import com.footrel.app.ui.components.GlassIconButton
+import com.footrel.app.ui.components.AutoRefresh
+import com.footrel.app.ui.components.UserAvatar
+import java.time.LocalTime
 import com.footrel.app.ui.components.ScreenBackground
 import com.footrel.app.ui.components.SecondaryButton
 import com.footrel.app.ui.components.appear
-import com.footrel.app.ui.theme.BrandEnd
-import com.footrel.app.ui.theme.BrandStart
 import com.footrel.app.ui.theme.GlassBorder
-import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
     user: String?,
+    displayName: String,
+    avatarColor: Int,
+    onTable: (League) -> Unit,
     onFavorites: () -> Unit,
     onExit: () -> Unit,
     onStar: (String) -> Unit,
@@ -86,17 +83,8 @@ fun HomeScreen(
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val guestFavorites = stringResource(R.string.home_guest_favorites)
 
-    // Guests cannot follow teams, so they are told why instead of nothing happening.
-    fun onGuestFavorites() {
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(guestFavorites)
-        }
-    }
+    AutoRefresh(viewModel::refresh)
 
     if (menuOpen) {
         UserMenu(
@@ -117,6 +105,9 @@ fun HomeScreen(
                 onFriends = onFriends,
                 onMatch = onMatch,
                 user = user,
+                displayName = displayName,
+                avatarColor = avatarColor,
+                onTable = onTable,
                 onUserClick = { menuOpen = true },
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().statusBarsPadding(),
             )
@@ -126,7 +117,7 @@ fun HomeScreen(
             onSelect = {
                 when (it) {
                     HomeTab.Home -> Unit
-                    HomeTab.Favorites -> if (user != null) onFavorites() else onGuestFavorites()
+                    HomeTab.Favorites -> onFavorites()
                     HomeTab.Games -> onGames()
                     HomeTab.News -> onNews()
                     HomeTab.Settings -> onSettings()
@@ -136,13 +127,6 @@ fun HomeScreen(
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 12.dp),
-        )
-        SnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 88.dp),
         )
     }
 }
@@ -158,6 +142,9 @@ private fun HomeFeed(
     onFriends: () -> Unit,
     onMatch: (String) -> Unit,
     user: String?,
+    displayName: String,
+    avatarColor: Int,
+    onTable: (League) -> Unit,
     onUserClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -170,7 +157,7 @@ private fun HomeFeed(
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { HomeHeader(user, onUserClick, onFriends, onSearch, modifier = sidePadding) }
+        item { HomeHeader(user, displayName, avatarColor, onUserClick, onFriends, onSearch, modifier = sidePadding) }
         item { LeagueChips(selected = state.league, onSelect = onLeagueSelected) }
 
         when (val content = state.content) {
@@ -227,10 +214,13 @@ private fun HomeFeed(
                 ).forEach { (title, matches) ->
                     if (matches.isNotEmpty()) {
                         item(key = title) {
-                            val league = state.league?.displayName
-                            val text = if (title == R.string.section_mine) stringResource(title)
-                            else league ?: stringResource(title)
-                            SectionHeader(title = text, modifier = sidePadding)
+                            val league = state.league?.takeIf { title != R.string.section_mine }
+                            SectionHeader(
+                                title = league?.displayName ?: stringResource(title),
+                                modifier = sidePadding,
+                                actionLabel = league?.let { stringResource(R.string.home_table) },
+                                onAction = { league?.let(onTable) },
+                            )
                         }
                         items(matches, key = { it.id }) { match ->
                             MatchCard(
@@ -249,7 +239,21 @@ private fun HomeFeed(
 }
 
 @Composable
-private fun HomeHeader(user: String?, onUserClick: () -> Unit, onFriends: () -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+private fun HomeHeader(
+    user: String?,
+    displayName: String,
+    avatarColor: Int,
+    onUserClick: () -> Unit,
+    onFriends: () -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val name = displayName.ifBlank { user } ?: stringResource(R.string.home_guest)
+    val greeting = when (LocalTime.now().hour) {
+        in 5..11 -> R.string.greeting_morning
+        in 12..18 -> R.string.greeting_afternoon
+        else -> R.string.greeting_evening
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -261,33 +265,21 @@ private fun HomeHeader(user: String?, onUserClick: () -> Unit, onFriends: () -> 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(BrandStart, BrandEnd))),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Decorative placeholder until accounts have profile pictures.
-            Icon(
-                imageVector = Icons.Filled.Person,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        Column {
-            Text(
-                text = stringResource(R.string.home_greeting),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = user ?: stringResource(R.string.home_guest),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+            // Guests get the same disc with a neutral initial.
+            UserAvatar(name, size = 52.dp, color = avatarColor)
+            Column {
+                Text(
+                    text = stringResource(greeting),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
         }
         GlassIconButton(
             icon = ImageVector.vectorResource(R.drawable.ic_friends),

@@ -68,6 +68,7 @@ private val RequestResult.message: Int
 fun FriendsScreen(viewModel: FriendsViewModel, username: String?, points: Int, onBack: () -> Unit) {
     val friends by viewModel.friends.collectAsStateWithLifecycle()
     val requests by viewModel.requests.collectAsStateWithLifecycle()
+    val incoming by viewModel.incoming.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -81,6 +82,33 @@ fun FriendsScreen(viewModel: FriendsViewModel, username: String?, points: Int, o
                 Text(stringResource(R.string.friends_invite_title), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.friends_invite_about), color = muted)
                 PrimaryButton(stringResource(R.string.friends_invite), { context.shareText(invite) })
+            }
+        }
+
+        if (username != null && incoming.isNotEmpty()) {
+            Heading(stringResource(R.string.friends_incoming, incoming.size))
+            GlassCard(Modifier.fillMaxWidth()) {
+                Column {
+                    incoming.forEach { person ->
+                        Row(
+                            Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            UserAvatar(person.username, size = 40.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(person.username, fontWeight = FontWeight.Bold)
+                                if (person.sample) Text(stringResource(R.string.friends_sample), color = muted)
+                            }
+                            TextButton(onClick = { viewModel.answer(person.id, false) }) {
+                                Text(stringResource(R.string.friends_decline))
+                            }
+                            TextButton(onClick = { viewModel.answer(person.id, true) }) {
+                                Text(stringResource(R.string.friends_accept))
+                            }
+                        }
+                    }
+                }
             }
         }
 

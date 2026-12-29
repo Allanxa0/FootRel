@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import com.footrel.app.R
 import com.footrel.app.data.*
@@ -35,6 +36,7 @@ private enum class DetailTab(@StringRes val label: Int) {
     Summary(R.string.tab_summary),
     Predictions(R.string.tab_predictions),
     Events(R.string.tab_events),
+    Mvp(R.string.tab_mvp),
     Lineups(R.string.tab_lineups),
     Stats(R.string.tab_stats),
     Standings(R.string.tab_standings),
@@ -49,7 +51,7 @@ private fun tabsFor(detail: MatchDetail): List<DetailTab> {
         when (it) {
             DetailTab.Summary -> status is MatchStatus.Finished
             DetailTab.Predictions -> status == MatchStatus.Upcoming
-            DetailTab.Events, DetailTab.Stats -> status != MatchStatus.Upcoming
+            DetailTab.Events, DetailTab.Mvp, DetailTab.Stats -> status != MatchStatus.Upcoming
             DetailTab.Standings -> detail.standings.isNotEmpty()
             else -> true
         }
@@ -90,10 +92,16 @@ fun MatchDetailScreen(
     favoriteTeam: Team?,
     onStar: () -> Unit,
     onBack: () -> Unit,
+    onTeam: (String) -> Unit,
+    onLeague: (League) -> Unit,
+    onSignIn: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val chat by viewModel.chat.collectAsStateWithLifecycle()
     val poll by viewModel.poll.collectAsStateWithLifecycle()
+    val mvp by viewModel.mvp.collectAsStateWithLifecycle()
+    var player by remember { mutableStateOf<PlayerKey?>(null) }
+    var message by remember { mutableStateOf<ChatMessage?>(null) }
     var picked by rememberSaveable { mutableStateOf<DetailTab?>(null) }
     val list = rememberLazyListState()
 
@@ -107,6 +115,20 @@ fun MatchDetailScreen(
         val arrived = seen > 0 && chat.messages.size > seen
         seen = chat.messages.size
         if (arrived && tab == DetailTab.Chat) list.animateScrollToItem(list.layoutInfo.totalItemsCount)
+    }
+
+    AutoRefresh(viewModel::refresh)
+
+    if (detail != null) {
+        player?.let { PlayerSheet(detail, it, onTeam, onDismiss = { player = null }) }
+    }
+    message?.let {
+        MessageSheet(
+            message = it,
+            onReport = { reason -> viewModel.report(it.id, reason) },
+            onBlock = { viewModel.block(it.author) },
+            onDismiss = { message = null },
+        )
     }
 
     ScreenBackground {
@@ -129,30 +151,31 @@ fun MatchDetailScreen(
                 when (val current = state) {
                     DetailState.Loading -> item { CircularProgressIndicator() }
                     DetailState.Error -> item {
-                        SecondaryButton(stringResource(R.string.action_retry), viewModel::load)
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(stringResource(R.string.home_error), color = MaterialTheme.colorScheme.error)
+                            SecondaryButton(stringResource(R.string.action_retry), viewModel::load)
+                        }
                     }
                     is DetailState.Success -> {
                         val detail = current.detail
-                        item { Scoreboard(detail) }
+                        item { Scoreboard(detail, onTeam, onLeague) }
                         item {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(tabs, key = { it.name }) { option ->
-                                    FilterChip(
-                                        selected = tab == option,
-                                        onClick = { picked = option },
-                                        label = { Text(stringResource(option.label), Modifier.padding(vertical = 12.dp)) },
-                                        shape = CircleShape,
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                        ),
-                                    )
+                                    BrandChip(tab == option, stringResource(option.label), { picked = option })
                                 }
                             }
                         }
                         if (tab == DetailTab.Chat) {
                             // Separate items so a long conversation stays lazy.
-                            items(chat.messages, key = { it.id }) { ChatRow(it) }
+                            items(chat.messages, key = { it.id }) { entry ->
+                                val actions = if (entry.author.username == username) Modifier
+                                else Modifier.clickable(
+                                    onClickLabel = stringResource(R.string.chat_actions),
+                                    role = Role.Button,
+                                ) { message = entry }
+                                ChatRow(entry, actions)
+                            }
                         } else {
                             item {
                                 AnimatedContent(
@@ -165,14 +188,25 @@ fun MatchDetailScreen(
                                 ) { selected ->
                                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         when (selected) {
-                                            DetailTab.Summary -> Summary(detail)
+                                            DetailTab.Summary -> Summary(detail, mvp) { player = it }
                                             DetailTab.Predictions -> Predictions(
                                                 detail, poll, username != null, viewModel::vote, viewModel::loadPoll,
+                                                onSignIn,
                                             )
                                             DetailTab.Events -> Events(detail)
-                                            DetailTab.Lineups -> Lineups(detail)
+                                            DetailTab.Mvp -> MvpTab(
+                                                detail = detail,
+                                                state = mvp,
+                                                signedIn = username != null,
+                                                onToggle = viewModel::togglePick,
+                                                onSubmit = viewModel::submitBallot,
+                                                onRetry = viewModel::loadResults,
+                                                onPlayer = { player = it },
+                                                onSignIn = onSignIn,
+                                            )
+                                            DetailTab.Lineups -> Lineups(detail) { player = it }
                                             DetailTab.Stats -> Stats(detail)
-                                            DetailTab.Standings -> Standings(detail)
+                                            DetailTab.Standings -> Standings(detail, onTeam)
                                             DetailTab.Info -> MatchInfo(detail.match)
                                             DetailTab.Chat, null -> Unit
                                         }
@@ -191,6 +225,7 @@ fun MatchDetailScreen(
                     onSend = {
                         username?.let { viewModel.send(ChatAuthor(sampleUserId(it), it, favoriteTeam)) }
                     },
+                    onSignIn = onSignIn,
                 )
             }
         }
@@ -198,17 +233,22 @@ fun MatchDetailScreen(
 }
 
 @Composable
-private fun Scoreboard(detail: MatchDetail) {
+private fun Scoreboard(detail: MatchDetail, onTeam: (String) -> Unit, onLeague: (League) -> Unit) {
     val match = detail.match
     val live = match.status as? MatchStatus.Live
     val score = live?.score ?: (match.status as? MatchStatus.Finished)?.score
     GlassCard(Modifier.fillMaxWidth().appear()) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                match.league?.displayName ?: stringResource(R.string.info_national),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val league = match.league
+            if (league != null) {
+                TextButton(onClick = { onLeague(league) }) { Text("${league.displayName} ›") }
+            } else {
+                Text(
+                    stringResource(R.string.info_national),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Row(
                 Modifier.padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -232,7 +272,13 @@ private fun Scoreboard(detail: MatchDetail) {
                             style = MaterialTheme.typography.displaySmall,
                         )
                     }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        Modifier.weight(1f).clip(GlassCardShape)
+                            .clickable(onClickLabel = stringResource(R.string.team_open), role = Role.Button) {
+                                onTeam(team.code)
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         TeamBadge(team, size = 64.dp)
                         Text(team.name, Modifier.padding(top = 8.dp), textAlign = TextAlign.Center)
                     }

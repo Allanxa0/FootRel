@@ -34,7 +34,7 @@ private val LogoSize = 120.dp
 
 /**
  * Branded loading screen shown right after the system splash.
- * It only plays the entrance animation for now; the session check replaces the hold time later.
+ * The caller decides where to go next from the saved session.
  */
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {

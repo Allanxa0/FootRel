@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-28 (MVP voting, profiles, teams, competitions, accounts)
+
+### Added
+- MVP voting while a match is live (up to 3 players) and the results with the top 3 after full time (sample community votes).
+- Player sheet, team pages and competition pages; team search.
+- Profile with editing, activity, predictions, MVP picks and achievements.
+- Password reset request, account deletion, message reporting and user blocking (no server yet).
+- Accept or decline incoming friend requests; add a match to the calendar.
+
+### Changed
+- Registration has two steps with username suggestions, availability check and password strength.
+- Session, follows, starred matches, picks, ballots, profile and game scores are saved on the device, per account.
+- Guests are asked to sign in before voting, chatting or using a profile.
+
 ## 2026-12-22 (matches, settings, minigames, friends)
 
 ### Added

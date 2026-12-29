@@ -33,6 +33,7 @@ import com.footrel.app.data.Pick
 import com.footrel.app.data.Poll
 import com.footrel.app.data.Team
 import com.footrel.app.ui.components.GlassCard
+import com.footrel.app.ui.components.GuestPrompt
 import com.footrel.app.ui.components.SecondaryButton
 import com.footrel.app.ui.components.appear
 import com.footrel.app.ui.home.TeamBadge
@@ -45,7 +46,14 @@ import kotlin.math.roundToInt
 
 /** "Who will win?" vote plus each side's latest results as a reference. */
 @Composable
-fun Predictions(detail: MatchDetail, state: PollState, signedIn: Boolean, onVote: (Pick) -> Unit, onRetry: () -> Unit) {
+fun Predictions(
+    detail: MatchDetail,
+    state: PollState,
+    signedIn: Boolean,
+    onVote: (Pick) -> Unit,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionTitle(stringResource(R.string.predictions_title))
         GlassCard(Modifier.fillMaxWidth().appear()) {
@@ -60,6 +68,7 @@ fun Predictions(detail: MatchDetail, state: PollState, signedIn: Boolean, onVote
                 }
             }
         }
+        if (!signedIn) GuestPrompt(stringResource(R.string.predictions_guest), onSignIn)
         SectionTitle(stringResource(R.string.form_title))
         FormCard(detail.match.home, detail.homeForm, Modifier.appear(1))
         FormCard(detail.match.away, detail.awayForm, Modifier.appear(2))
@@ -98,17 +107,13 @@ private fun Vote(detail: MatchDetail, poll: Poll, signedIn: Boolean, onVote: (Pi
             )
         }
     }
-    Text(
-        stringResource(
-            when {
-                !signedIn -> R.string.predictions_guest
-                poll.mine != null -> R.string.predictions_change
-                else -> R.string.predictions_hint
-            },
-        ),
-        style = MaterialTheme.typography.bodySmall,
-        color = muted,
-    )
+    if (signedIn) {
+        Text(
+            stringResource(if (poll.mine != null) R.string.predictions_change else R.string.predictions_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+        )
+    }
 }
 
 /** A null [team] is the draw. A null [share] hides the result. */
@@ -159,7 +164,7 @@ private fun VoteOption(
 }
 
 @Composable
-private fun FormCard(team: Team, form: List<FormMatch>, modifier: Modifier) {
+internal fun FormCard(team: Team, form: List<FormMatch>, modifier: Modifier) {
     GlassCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

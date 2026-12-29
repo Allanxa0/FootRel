@@ -19,9 +19,17 @@ Package root: `app/src/main/java/com/footrel/app`
 | `ui/detail/Summary.kt` | Summary tab of finished matches. |
 | `data/Settings.kt` | Preference models and `SettingsRepository` (SharedPreferences). |
 | `data/Friends.kt` | Friend models, `FriendRepository` contract and sample with one example friend. |
-| `data/Games.kt` | Minigame scores and `GameScoreRepository` (in memory). |
+| `data/Games.kt` | Minigame scores and `GameScoreRepository` (saved through `UserRepository`). |
 | `data/GameSamples.kt` | Trivia questions and player riddles. |
 | `data/LocalizedText.kt` | Sample content in both languages. |
+| `data/UserData.kt`, `UserRepository.kt` | Session and per-account data models; local persistence. |
+| `data/Mvp.kt`, `ui/detail/Mvp.kt` | MVP voting contract, sample and tab. |
+| `data/Search.kt` | Accent-insensitive team search. |
+| `ui/detail/PlayerSheet.kt` | Player detail sheet. |
+| `ui/team/`, `ui/league/` | Team and competition screens with their ViewModels. |
+| `ui/account/` | Account deletion state. |
+| `ui/auth/Messages.kt` | Maps field and auth errors to user messages. |
+| `ui/components/AutoRefresh.kt`, `Chips.kt`, `GuestPrompt.kt`, `TeamRow.kt` | Periodic reload, filter chips, sign-in prompt and team row. |
 | `ui/settings/` | `SettingsScreen.kt` hub; `SettingsPages.kt` notifications, privacy, help and about. |
 | `ui/matches/` | All matches with search and filters, and its ViewModel. |
 | `ui/components/Rows.kt` | Navigation row, switch row and information dialog. |
@@ -43,7 +51,7 @@ Package root: `app/src/main/java/com/footrel/app`
 | `ui/friends/` | Friends screen and ViewModel: list, invite, requests and ranking. |
 | `ui/components/SectionScreen.kt` | Layout shared by secondary sections. |
 | `data/FollowSamples.kt` | Temporary catalog of clubs and national teams to follow. |
-| `ui/follow/` | Follow screen (step 1 clubs, step 2 national teams) and ViewModel (in-memory favorites). |
+| `ui/follow/` | Follow screen (step 1 clubs, step 2 national teams) and ViewModel (saved favorites). |
 | `ui/home/UserMenu.kt` | Account menu bottom sheet. |
 | `navigation/AppNavHost.kt` | Route definitions and navigation graph (splash, welcome, login, register, follow, home); holds the signed-in username; creates the ViewModels. |
 | `ui/theme/` | `Color.kt` brand palette, gradient and glass colors; `Theme.kt` Material 3 dark/light schemes (dark by default), typography and the pure black and reduced motion locals. |
@@ -56,7 +64,7 @@ Package root: `app/src/main/java/com/footrel/app`
 | `ui/splash/SplashScreen.kt` | Animated branded loading screen; first destination of the graph. |
 | `ui/welcome/WelcomeScreen.kt` | Welcome screen with logo, headline and login/register actions in a glass card. |
 | `ui/auth/AuthLayout.kt` | Shared backdrop, glass back button, heading, snackbar slot, failure message and screen-switch link for auth screens. |
-| `ui/auth/Validation.kt` | Input validation rules and mapping of errors to user messages. |
+| `ui/auth/Validation.kt` | Input validation rules, password strength and username suggestions. |
 | `ui/auth/Login*.kt`, `Register*.kt` | Screen and ViewModel (state + actions) for login and registration. Both show the Google/Facebook buttons (UI only). |
 
 Resources: `res/values-en/strings.xml` (English text), `res/drawable/ic_goal.xml`, `ic_globe.xml`, `ic_palette.xml`, `res/values/strings.xml` (UI text, Spanish; `app_name` is the installed label, `brand_wordmark` the on-screen title), `res/values/themes.xml` and `res/values-v31/themes.xml` (app theme and system splash), `res/values/colors.xml` (splash background), `res/drawable-nodpi/logo.png` (brand logo, also used as launcher icon), `res/drawable/splash_icon.xml` (logo inset for the system splash), `res/drawable/ic_google.xml` and `ic_facebook.xml` (provider logos), `ic_news.xml`, `ic_star_filled.xml`, `ic_ball.xml`, `ic_card.xml`, `ic_swap.xml`, `ic_person.xml` and `ic_medical.xml` (match event and player icons).

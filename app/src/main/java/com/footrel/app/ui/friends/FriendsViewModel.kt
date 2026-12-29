@@ -21,6 +21,7 @@ data class RequestForm(
 class FriendsViewModel(private val repository: FriendRepository) : ViewModel() {
     val friends = repository.friends
     val requests = repository.requests
+    val incoming = repository.incoming
 
     private val _form = MutableStateFlow(RequestForm())
     val form = _form.asStateFlow()
@@ -40,6 +41,8 @@ class FriendsViewModel(private val repository: FriendRepository) : ViewModel() {
     fun cancel(id: String) = attempt { repository.cancelRequest(id) }
 
     fun remove(id: String) = attempt { repository.remove(id) }
+
+    fun answer(id: String, accept: Boolean) = attempt { repository.answer(id, accept) }
 
     private fun attempt(action: suspend () -> Unit) {
         viewModelScope.launch {

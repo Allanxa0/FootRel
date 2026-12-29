@@ -11,9 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import com.footrel.app.ui.follow.FollowScreen
 import com.footrel.app.ui.follow.FollowViewModel
 import androidx.compose.runtime.Composable
@@ -25,6 +23,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.footrel.app.data.AuthRepository
+import com.footrel.app.data.League
+import com.footrel.app.data.MvpRepository
+import com.footrel.app.data.UserRepository
+import com.footrel.app.ui.account.DeleteAccountViewModel
+import com.footrel.app.ui.league.LeagueScreen
+import com.footrel.app.ui.league.LeagueViewModel
+import com.footrel.app.ui.profile.ProfileViewModel
+import com.footrel.app.ui.team.TeamScreen
+import com.footrel.app.ui.team.TeamViewModel
 import com.footrel.app.data.ChatRepository
 import com.footrel.app.data.FollowSamples
 import com.footrel.app.data.NewsRepository
@@ -32,7 +39,6 @@ import com.footrel.app.data.PredictionRepository
 import com.footrel.app.ui.news.NewsScreen
 import com.footrel.app.ui.news.NewsViewModel
 import com.footrel.app.ui.profile.ProfileScreen
-import com.footrel.app.ui.profile.ProfileUi
 import com.footrel.app.data.MatchRepository
 import com.footrel.app.ui.auth.LoginScreen
 import com.footrel.app.ui.auth.LoginViewModel
@@ -81,49 +87,68 @@ private object Route {
     const val MATCHES = "matches/{search}"
     const val MATCH = "match/{id}"
     const val GAME = "game/{game}"
+    const val TEAM = "team/{code}"
+    const val LEAGUE = "league/{league}"
 }
 
 @Composable
 fun AppNavHost(
     authRepository: AuthRepository,
+    userRepository: UserRepository,
     matchRepository: MatchRepository,
     chatRepository: ChatRepository,
     predictionRepository: PredictionRepository,
+    mvpRepository: MvpRepository,
     newsRepository: NewsRepository,
     friendRepository: FriendRepository,
     scoreRepository: GameScoreRepository,
     settingsRepository: SettingsRepository,
     navController: NavHostController = rememberNavController(),
 ) {
-    var user by rememberSaveable { mutableStateOf<String?>(null) }
-    // Created outside the graph so selections survive navigation.
-    val follow: FollowViewModel = viewModel(factory = viewModelFactory { initializer { FollowViewModel() } })
+    val session by userRepository.session.collectAsStateWithLifecycle()
+    val account by userRepository.data.collectAsStateWithLifecycle()
+    val user = session.username
+    // Created outside the graph so every screen shares it.
+    val follow: FollowViewModel = viewModel(factory = viewModelFactory { initializer { FollowViewModel(userRepository) } })
 
-    fun onSignedIn(name: String) {
-        user = name
-        navController.navigate(Route.FOLLOW) { popUpTo(Route.WELCOME) { inclusive = true } }
-    }
-
-    // Login and register replace each other, so back always returns to the welcome screen.
-    fun switchTo(route: String) = navController.navigate(route) {
-        popUpTo(Route.WELCOME)
-    }
-
-    // Signed-in and guest users land on the same home; the auth screens leave the back stack.
-    fun goHome() = navController.navigate(Route.HOME) {
-        popUpTo(Route.WELCOME) { inclusive = true }
+    /** Drops the whole back stack. */
+    fun restartAt(route: String) = navController.navigate(route) {
+        popUpTo(navController.graph.id) { inclusive = true }
     }
 
     fun open(route: String) = navController.navigate(route) { launchSingleTop = true }
 
-    // Also the way guests reach the sign-in screens: the session data is dropped either way.
+    fun openTeam(code: String) = open("team/$code")
+
+    fun openMatch(id: String) = open("match/$id")
+
+    fun openLeague(league: League) = open("league/${league.name}")
+
+    fun onSignedIn(name: String) {
+        userRepository.signIn(name)
+        // Signing in from inside the app returns to where the user was.
+        if (navController.previousBackStackEntry?.destination?.route == Route.WELCOME) {
+            restartAt(if (userRepository.data.value.followed.isEmpty()) Route.FOLLOW else Route.HOME)
+        } else {
+            navController.popBackStack()
+        }
+    }
+
+    // Login and register replace each other, so back returns to the screen that opened them.
+    fun switchTo(route: String) {
+        val current = navController.currentDestination?.id ?: return
+        navController.navigate(route) { popUpTo(current) { inclusive = true } }
+    }
+
+    fun goHomeAsGuest() {
+        userRepository.continueAsGuest()
+        restartAt(Route.HOME)
+    }
+
     fun signOut() {
-        user = null
-        follow.clear()
-        predictionRepository.clear()
+        userRepository.signOut()
         friendRepository.reset()
-        scoreRepository.reset()
-        navController.navigate(Route.WELCOME) { popUpTo(Route.HOME) { inclusive = true } }
+        restartAt(Route.WELCOME)
     }
 
     val reduceMotion = LocalReduceMotion.current
@@ -148,8 +173,10 @@ fun AppNavHost(
     ) {
         composable(Route.SPLASH) {
             SplashScreen(
+                // Returning users and guests skip the welcome screen.
                 onFinished = {
-                    navController.navigate(Route.WELCOME) { popUpTo(Route.SPLASH) { inclusive = true } }
+                    val saved = userRepository.session.value
+                    restartAt(if (saved.username != null || saved.guest) Route.HOME else Route.WELCOME)
                 },
             )
         }
@@ -157,7 +184,7 @@ fun AppNavHost(
             WelcomeScreen(
                 onLogin = { navController.navigate(Route.LOGIN) },
                 onRegister = { navController.navigate(Route.REGISTER) },
-                onGuest = ::goHome,
+                onGuest = ::goHomeAsGuest,
             )
         }
         composable(Route.LOGIN) {
@@ -228,6 +255,7 @@ fun AppNavHost(
             val settings by settingsRepository.settings.collectAsStateWithLifecycle()
             SettingsScreen(
                 user = user,
+                avatarColor = account.profile.color,
                 settings = settings,
                 onChange = settingsRepository::update,
                 onBack = { navController.popBackStack() },
@@ -242,7 +270,31 @@ fun AppNavHost(
             val back: () -> Unit = { navController.popBackStack() }
             when (SettingsPage.valueOf(requireNotNull(entry.arguments?.getString("page")))) {
                 SettingsPage.Notifications -> NotificationsScreen(settings, settingsRepository::update, back)
-                SettingsPage.Privacy -> PrivacyScreen(user != null, settings, settingsRepository::update, back)
+                SettingsPage.Privacy -> {
+                    val deletion: DeleteAccountViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer { DeleteAccountViewModel(authRepository, userRepository) }
+                        },
+                    )
+                    val state by deletion.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(state.deleted) {
+                        if (state.deleted) {
+                            friendRepository.reset()
+                            restartAt(Route.WELCOME)
+                        }
+                    }
+                    PrivacyScreen(
+                        signedIn = user != null,
+                        settings = settings,
+                        onChange = settingsRepository::update,
+                        blocked = account.blocked,
+                        onUnblock = { id -> userRepository.update { it.copy(blocked = it.blocked - id) } },
+                        deletion = state,
+                        onDelete = deletion::delete,
+                        onDismissDelete = deletion::dismiss,
+                        onBack = back,
+                    )
+                }
                 SettingsPage.Help -> HelpScreen(back)
                 SettingsPage.About -> AboutScreen(back)
             }
@@ -253,9 +305,11 @@ fun AppNavHost(
                     factory = viewModelFactory { initializer { MatchesViewModel(matchRepository, follow.starred) } },
                 ),
                 search = entry.arguments?.getString("search").toBoolean(),
-                onMatch = { open("match/$it") },
+                onMatch = ::openMatch,
                 onStar = follow::toggleStar,
                 onBack = { navController.popBackStack() },
+                onTeam = ::openTeam,
+                onTables = { openLeague(League.entries.first()) },
             )
         }
         composable(Route.MATCH) { entry ->
@@ -266,7 +320,12 @@ fun AppNavHost(
             MatchDetailScreen(
                 viewModel = viewModel(
                     factory = viewModelFactory {
-                        initializer { DetailViewModel(matchRepository, chatRepository, predictionRepository, id) }
+                        initializer {
+                            DetailViewModel(
+                                matchRepository, chatRepository, predictionRepository,
+                                mvpRepository, userRepository, id,
+                            )
+                        }
                     },
                 ),
                 starred = id in starred,
@@ -276,6 +335,9 @@ fun AppNavHost(
                     ?: FollowSamples.nations.find { it.code == nation },
                 onStar = { follow.toggleStar(id) },
                 onBack = { navController.popBackStack() },
+                onTeam = ::openTeam,
+                onLeague = ::openLeague,
+                onSignIn = { open(Route.LOGIN) },
             )
         }
         composable(Route.NEWS) {
@@ -286,32 +348,55 @@ fun AppNavHost(
         }
         composable(Route.PROFILE) {
             val name = user ?: return@composable
-            val followed by follow.followed.collectAsStateWithLifecycle()
-            val starred by follow.starred.collectAsStateWithLifecycle()
-            val club by follow.favoriteClub.collectAsStateWithLifecycle()
-            val nation by follow.favoriteNation.collectAsStateWithLifecycle()
-            val predictions by predictionRepository.made.collectAsStateWithLifecycle()
             ProfileScreen(
-                profile = ProfileUi(
-                    username = name,
-                    favoriteClub = FollowSamples.clubs.find { it.code == club },
-                    favoriteNation = FollowSamples.nations.find { it.code == nation },
-                    following = (FollowSamples.clubs + FollowSamples.nations).filter { it.code in followed },
-                    favoriteMatches = starred.size,
-                    predictions = predictions,
+                viewModel = viewModel(
+                    factory = viewModelFactory { initializer { ProfileViewModel(matchRepository, userRepository) } },
                 ),
+                username = name,
                 onBack = { navController.popBackStack() },
+                onMatch = ::openMatch,
+                onTeam = ::openTeam,
                 onClub = follow::setFavoriteClub,
                 onNation = follow::setFavoriteNation,
-                onEditFollowing = { navController.navigate(Route.FOLLOW) { launchSingleTop = true } },
-                onFriends = { navController.navigate(Route.FRIENDS) { launchSingleTop = true } },
+                onEditFollowing = { open(Route.FOLLOW) },
+                onFriends = { open(Route.FRIENDS) },
+            )
+        }
+        composable(Route.TEAM) { entry ->
+            val code = requireNotNull(entry.arguments?.getString("code"))
+            val followed by follow.followed.collectAsStateWithLifecycle()
+            val starred by follow.starred.collectAsStateWithLifecycle()
+            TeamScreen(
+                viewModel = viewModel(factory = viewModelFactory { initializer { TeamViewModel(matchRepository, code) } }),
+                followed = followed,
+                starred = starred,
+                onFollow = follow::toggle,
+                onStar = follow::toggleStar,
+                onMatch = ::openMatch,
+                onTeam = ::openTeam,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Route.LEAGUE) { entry ->
+            val league = League.valueOf(requireNotNull(entry.arguments?.getString("league")))
+            val starred by follow.starred.collectAsStateWithLifecycle()
+            LeagueScreen(
+                viewModel = viewModel(factory = viewModelFactory { initializer { LeagueViewModel(matchRepository, league) } }),
+                starred = starred,
+                onStar = follow::toggleStar,
+                onMatch = ::openMatch,
+                onTeam = ::openTeam,
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Route.HOME) {
             HomeScreen(
                 viewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(matchRepository, follow.followed, follow.starred) } }),
                 user = user,
-                onMatch = { navController.navigate("match/$it") { launchSingleTop = true } },
+                displayName = account.profile.displayName,
+                avatarColor = account.profile.color,
+                onTable = ::openLeague,
+                onMatch = ::openMatch,
                 onStar = follow::toggleStar,
                 onGames = { navController.navigate(Route.GAMES) { launchSingleTop = true } },
                 onFriends = { navController.navigate(Route.FRIENDS) { launchSingleTop = true } },

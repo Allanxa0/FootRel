@@ -1,42 +1,31 @@
 package com.footrel.app.ui.follow
 
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import androidx.lifecycle.viewModelScope
+import com.footrel.app.data.UserData
+import com.footrel.app.data.UserRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
-/** Followed team codes, favorite club and nation, and starred match ids, kept in memory only. */
-class FollowViewModel : ViewModel() {
-    private val _followed = MutableStateFlow(emptySet<String>())
-    val followed = _followed.asStateFlow()
+/** Followed team codes, favorite club and nation, and starred match ids of the current user or guest. */
+class FollowViewModel(private val user: UserRepository) : ViewModel() {
+    val followed = observe { it.followed }
+    val starred = observe { it.starred }
+    val favoriteClub = observe { it.favoriteClub }
+    val favoriteNation = observe { it.favoriteNation }
 
-    private val _starred = MutableStateFlow(emptySet<String>())
-    val starred = _starred.asStateFlow()
+    fun setFavoriteClub(code: String) = user.update { it.copy(favoriteClub = code) }
 
-    private val _favoriteClub = MutableStateFlow<String?>(null)
-    val favoriteClub = _favoriteClub.asStateFlow()
+    fun setFavoriteNation(code: String) = user.update { it.copy(favoriteNation = code) }
 
-    private val _favoriteNation = MutableStateFlow<String?>(null)
-    val favoriteNation = _favoriteNation.asStateFlow()
+    fun toggleStar(id: String) = user.update { it.copy(starred = it.starred.toggle(id)) }
 
-    // Backend: save both favorites in the account.
-    fun setFavoriteClub(code: String) {
-        _favoriteClub.value = code
-    }
+    fun toggle(code: String) = user.update { it.copy(followed = it.followed.toggle(code)) }
 
-    fun setFavoriteNation(code: String) {
-        _favoriteNation.value = code
-    }
+    private fun Set<String>.toggle(value: String) = if (value in this) this - value else this + value
 
-    // Backend: persist starred matches; they must rank first among upcoming matches.
-    fun toggleStar(id: String) = _starred.update { if (id in it) it - id else it + id }
-
-    fun toggle(code: String) = _followed.update { if (code in it) it - code else it + code }
-
-    fun clear() {
-        _followed.value = emptySet()
-        _starred.value = emptySet()
-        _favoriteClub.value = null
-        _favoriteNation.value = null
-    }
+    private fun <T> observe(select: (UserData) -> T): StateFlow<T> =
+        user.data.map(select).stateIn(viewModelScope, SharingStarted.Eagerly, select(user.data.value))
 }

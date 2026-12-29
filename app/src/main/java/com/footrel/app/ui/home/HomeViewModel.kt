@@ -1,8 +1,5 @@
 package com.footrel.app.ui.home
 
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -66,6 +63,26 @@ class HomeViewModel(
 
     fun retry() = load()
 
+    /** Updates scores in place while something is live, without showing the loading state. */
+    fun refresh() {
+        if (loaded?.any { it.status is MatchStatus.Live } != true) return
+        val league = _state.value.league
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            try {
+                val all = fetch(league)
+                loaded = all
+                _state.update { it.copy(content = toContent(all)) }
+            } catch (e: IOException) {
+                // Keeps the last scores; the next tick tries again.
+            }
+        }
+    }
+
+    private suspend fun fetch(league: League?): List<Match> =
+        if (league != null) repository.matches(league)
+        else repository.allMatches().filterNot { it.status is MatchStatus.Finished }
+
     private fun load() {
         loadJob?.cancel()
         loaded = null
@@ -73,7 +90,7 @@ class HomeViewModel(
         val league = _state.value.league
         loadJob = viewModelScope.launch {
             val content = try {
-                val all = if (league != null) repository.matches(league) else allUpcoming()
+                val all = fetch(league)
                 loaded = all
                 toContent(all)
             } catch (e: IOException) {
@@ -81,13 +98,6 @@ class HomeViewModel(
             }
             _state.update { it.copy(content = content) }
         }
-    }
-
-    // Next matches of the five major leagues and of national teams.
-    private suspend fun allUpcoming(): List<Match> = coroutineScope {
-        val leagues = League.entries.map { async { repository.matches(it) } }
-        (leagues.awaitAll().flatten() + repository.nationalMatches())
-            .filterNot { it.status is MatchStatus.Finished }
     }
 
     // Priority rule (sample data for now; the backend should apply it): starred matches and matches

@@ -3,6 +3,7 @@ package com.footrel.app.ui.detail
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +49,7 @@ import com.footrel.app.data.MatchDetail
 import com.footrel.app.data.MatchEvent
 import com.footrel.app.data.MatchStatus
 import com.footrel.app.data.Player
+import com.footrel.app.data.PlayerKey
 import com.footrel.app.data.Team
 import com.footrel.app.ui.components.GlassCard
 import com.footrel.app.ui.components.GlassCardShape
@@ -63,13 +66,13 @@ private val PlayerRowHeight = 92.dp
 
 /** Both lineups on one pitch, then coaches, bench and unavailable players for each side. */
 @Composable
-fun Lineups(detail: MatchDetail) {
+fun Lineups(detail: MatchDetail, onPlayer: (PlayerKey) -> Unit) {
     val match = detail.match
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (match.status == MatchStatus.Upcoming) {
             Text(stringResource(R.string.lineups_probable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Pitch(detail)
+        Pitch(detail, onPlayer)
         SectionTitle(R.string.coaches)
         TeamCards(match) { home ->
             val lineup = if (home) detail.home else detail.away
@@ -78,7 +81,8 @@ fun Lineups(detail: MatchDetail) {
         SectionTitle(R.string.bench)
         TeamCards(match) { home ->
             TwoColumns((if (home) detail.home else detail.away).bench) { player, modifier ->
-                PlayerTile(player.name, "${player.number}", modifier)
+                val open = Modifier.clickable(role = Role.Button) { onPlayer(PlayerKey(home, player.number)) }
+                PlayerTile(player.name, "${player.number}", modifier.then(open))
             }
         }
         if (detail.home.unavailable.isNotEmpty() || detail.away.unavailable.isNotEmpty()) {
@@ -209,7 +213,7 @@ fun PlayerAvatar(modifier: Modifier = Modifier, size: Dp = 52.dp) {
 }
 
 @Composable
-private fun Pitch(detail: MatchDetail) {
+private fun Pitch(detail: MatchDetail, onPlayer: (PlayerKey) -> Unit) {
     val match = detail.match
     val homeRows = lines(detail.home)
     // Away lines are reversed so its forwards face the halfway line and its goalkeeper sits at the bottom.
@@ -219,8 +223,8 @@ private fun Pitch(detail: MatchDetail) {
     Column(Modifier.fillMaxWidth().clip(GlassCardShape).border(GlassStroke, GlassCardShape)) {
         TeamBar(match.home, detail.home)
         Column(Modifier.fillMaxWidth().drawBehind { drawPitch(homeRows.size, homeRows.size + awayRows.size) }) {
-            homeRows.forEach { PitchLine(it, homeEvents) }
-            awayRows.forEach { PitchLine(it, awayEvents) }
+            homeRows.forEach { line -> PitchLine(line, homeEvents) { onPlayer(PlayerKey(true, it)) } }
+            awayRows.forEach { line -> PitchLine(line, awayEvents) { onPlayer(PlayerKey(false, it)) } }
         }
         TeamBar(match.away, detail.away)
     }
@@ -275,12 +279,15 @@ private fun TeamBar(team: Team, lineup: Lineup) {
 }
 
 @Composable
-private fun PitchLine(players: List<Player>, events: List<MatchEvent>) {
+private fun PitchLine(players: List<Player>, events: List<MatchEvent>, onPlayer: (Int) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(PlayerRowHeight).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        players.forEach { PitchPlayer(it, badgesFor(it.name, events), Modifier.weight(1f)) }
+        players.forEach { player ->
+            val open = Modifier.clickable(role = Role.Button) { onPlayer(player.number) }
+            PitchPlayer(player, badgesFor(player.name, events), Modifier.weight(1f).then(open))
+        }
     }
 }
 

@@ -102,7 +102,48 @@ data class MatchDetail(
     /** Latest results of each side, newest first. */
     val homeForm: List<FormMatch>,
     val awayForm: List<FormMatch>,
+    /** Performance rating out of ten of everyone who played; empty before kickoff. */
+    val ratings: Map<PlayerKey, Double> = emptyMap(),
 )
+
+/** One player's part in one match. [on] and [off] are the minutes of their substitutions. */
+data class Participant(
+    val key: PlayerKey,
+    val player: Player,
+    val goals: Int,
+    val assists: Int,
+    val yellows: Int,
+    val reds: Int,
+    val on: Int?,
+    val off: Int?,
+)
+
+/** Null when the lineup of that side has nobody with that number. */
+fun MatchDetail.participant(key: PlayerKey): Participant? {
+    val lineup = if (key.home) home else away
+    val player = (lineup.starters + lineup.bench).find { it.number == key.number } ?: return null
+    val side = events.filter { it.home == key.home }
+    val own = side.filter { it.player == player.name }
+    val substitutions = side.filter { it.type == EventType.Substitution }
+    return Participant(
+        key = key,
+        player = player,
+        goals = own.count { it.type == EventType.Goal },
+        assists = side.count { it.type == EventType.Goal && it.detail == player.name },
+        yellows = own.count { it.type == EventType.Yellow },
+        reds = own.count { it.type == EventType.Red },
+        on = substitutions.find { it.player == player.name }?.minute,
+        off = substitutions.find { it.detail == player.name }?.minute,
+    )
+}
+
+/** Starters and the substitutes who came on, home side first. */
+fun MatchDetail.playersWhoPlayed(): List<Participant> = listOf(true, false).flatMap { isHome ->
+    val lineup = if (isHome) home else away
+    val starters = lineup.starters.map { PlayerKey(isHome, it.number) }
+    val substitutes = lineup.bench.map { PlayerKey(isHome, it.number) }
+    starters.mapNotNull(::participant) + substitutes.mapNotNull(::participant).filter { it.on != null }
+}
 
 /** Score at the break, counting goals up to minute 45. */
 fun MatchDetail.halfTimeScore(): Score = Score(

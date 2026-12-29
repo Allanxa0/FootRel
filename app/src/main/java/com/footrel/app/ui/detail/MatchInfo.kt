@@ -1,5 +1,15 @@
 package com.footrel.app.ui.detail
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.CalendarContract
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.footrel.app.ui.components.SecondaryButton
+import java.time.ZoneId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +40,7 @@ import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import com.footrel.app.ui.components.appLocale
 
+private const val MatchMillis = 2 * 60 * 60 * 1000L
 private val HourFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Match facts as one card each. Backend: stadium and referee come with the match detail. */
@@ -65,6 +76,7 @@ fun MatchInfo(match: Match) {
         )
         InfoRow(Icons.Filled.LocationOn, stringResource(R.string.info_stadium), pending, Modifier.appear(3))
         InfoRow(Icons.Filled.Person, stringResource(R.string.info_referee), pending, Modifier.appear(4))
+        if (match.status == MatchStatus.Upcoming) CalendarButton(match)
     }
 }
 
@@ -85,4 +97,27 @@ private fun InfoRow(icon: ImageVector, label: String, value: String, modifier: M
             }
         }
     }
+}
+
+/** Uses the device calendar for the reminder, so no notification permission or server is needed. */
+@Composable
+private fun CalendarButton(match: Match) {
+    val context = LocalContext.current
+    var failed by remember { mutableStateOf(false) }
+    val title = "${match.home.name} vs ${match.away.name}"
+    SecondaryButton(stringResource(R.string.info_add_calendar), {
+        val start = match.kickoff.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val intent = Intent(Intent.ACTION_INSERT)
+            .setData(CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start + MatchMillis)
+            .putExtra(CalendarContract.Events.TITLE, title)
+        failed = try {
+            context.startActivity(intent)
+            false
+        } catch (e: ActivityNotFoundException) {
+            true
+        }
+    })
+    if (failed) Text(stringResource(R.string.info_no_calendar), color = MaterialTheme.colorScheme.error)
 }

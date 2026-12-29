@@ -32,6 +32,7 @@ import com.footrel.app.R
 import com.footrel.app.data.EventType
 import com.footrel.app.data.MatchDetail
 import com.footrel.app.data.MatchStatus
+import com.footrel.app.data.PlayerKey
 import com.footrel.app.data.Stat
 import com.footrel.app.data.StatKind
 import com.footrel.app.data.StatPair
@@ -48,7 +49,7 @@ private val Highlights = listOf(Stat.Possession, Stat.ExpectedGoals, Stat.ShotsO
 
 /** Wrap-up of a finished match: result, key moments and headline numbers. */
 @Composable
-fun Summary(detail: MatchDetail) {
+fun Summary(detail: MatchDetail, mvp: MvpState, onPlayer: (PlayerKey) -> Unit) {
     val match = detail.match
     val score = (match.status as? MatchStatus.Finished)?.score ?: return
     val context = LocalContext.current
@@ -81,6 +82,7 @@ fun Summary(detail: MatchDetail) {
                 Text(halfText, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        mvp.results?.let { Podium(detail, it, onPlayer) }
         detail.topScorer()?.let { top ->
             GlassCard(Modifier.fillMaxWidth().appear(1)) {
                 Row(

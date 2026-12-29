@@ -31,14 +31,17 @@ See `PROJECT_MAP.md` for a one-line description of every file. Changes are liste
 - Following feed and match stars.
 - Match tabs follow the match state; finished matches have a summary; matches can be shared.
 - All-matches screen with search and filters.
-- Playable minigames (penalty shootout, trivia, guess the player) with in-memory scores.
+- Playable minigames (penalty shootout, trivia, guess the player) with saved scores.
 - Friends screen with one example friend, invites, requests by ID and ranking (nothing is sent).
-- Settings: language (Spanish, English), appearance, reduced motion, notification and privacy choices (saved on the device), help and about. Notifications are not delivered yet and account actions need a server.
-- User menu, two-step follow flow (clubs, then national teams; not persisted), usernames.
+- Settings: language (Spanish, English), appearance, reduced motion, notification and privacy choices (saved on the device), help and about. Notifications are not delivered yet and account deletion only clears device data until there is a server.
+- User menu, two-step follow flow (clubs, then national teams; saved on the device), usernames.
 - Debug builds: user `admin` signs in without a password.
 
-- Match chat and winner predictions (upcoming matches), kept in memory with invented data.
+- Match chat and winner predictions (upcoming matches), with chat kept in memory with invented data.
 - News section with placeholder stories, and a user profile with favorite club and national team.
+
+- MVP voting and top 3, player, team and competition pages, team search, profile with activity and achievements (sample data).
+- Two-step registration, saved session and per-account data.
 
 ## Signing
 

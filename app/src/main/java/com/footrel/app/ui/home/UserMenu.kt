@@ -71,6 +71,8 @@ fun UserMenu(
                         MenuRow(Icons.Filled.Person, R.string.menu_profile) { pick(onProfile) }
                         MenuRow(Icons.Filled.Star, R.string.follow_title) { pick(onFavorites) }
                         MenuRow(Icons.Filled.Notifications, R.string.menu_notifications) { pick(onNotifications) }
+                    } else {
+                        MenuRow(Icons.Filled.Star, R.string.follow_title) { pick(onFavorites) }
                     }
                     MenuRow(Icons.Filled.Person, R.string.friends_title) { pick(onFriends) }
                     MenuRow(Icons.Filled.Settings, R.string.menu_settings) { pick(onSettings) }

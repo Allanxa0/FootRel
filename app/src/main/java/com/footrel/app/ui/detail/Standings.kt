@@ -2,6 +2,8 @@ package com.footrel.app.ui.detail
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,7 +64,7 @@ private val StandingZone.label: Int
 
 /** League table of the match's competition; the two teams playing are highlighted. */
 @Composable
-fun Standings(detail: MatchDetail) {
+fun Standings(detail: MatchDetail, onTeam: (String) -> Unit) {
     val rows = detail.standings
     val league = detail.match.league
     if (rows.isEmpty() || league == null) {
@@ -72,6 +74,14 @@ fun Standings(detail: MatchDetail) {
     val playing = setOf(detail.match.home.code, detail.match.away.code)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(league.displayName, style = MaterialTheme.typography.titleLarge)
+        StandingsTable(rows, playing, onTeam)
+    }
+}
+
+/** Table with [highlighted] team codes marked; tapping a row opens that team. */
+@Composable
+fun StandingsTable(rows: List<StandingRow>, highlighted: Set<String>, onTeam: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         GlassCard(Modifier.fillMaxWidth()) {
             // Won, drawn and lost columns only fit on wider screens.
             BoxWithConstraints {
@@ -94,7 +104,8 @@ fun Standings(detail: MatchDetail) {
                             team = row.team,
                             name = row.team.name,
                             cells = cells(row, wide),
-                            highlighted = row.team.code in playing,
+                            highlighted = row.team.code in highlighted,
+                            onClick = { onTeam(row.team.code) },
                         )
                     }
                 }
@@ -136,6 +147,7 @@ private fun TableRow(
     name: String,
     cells: List<String>,
     highlighted: Boolean = false,
+    onClick: (() -> Unit)? = null,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
@@ -143,6 +155,7 @@ private fun TableRow(
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .background(if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,

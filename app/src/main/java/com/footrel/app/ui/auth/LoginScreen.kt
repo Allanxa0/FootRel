@@ -4,6 +4,9 @@ import com.footrel.app.ui.components.SocialOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,6 +48,8 @@ fun LoginScreen(
         state.user?.let(onAuthenticated)
     }
 
+    state.reset?.let { ResetDialog(it, viewModel) }
+
     AuthLayout(
         title = stringResource(R.string.login_title),
         subtitle = stringResource(R.string.login_subtitle),
@@ -68,6 +73,7 @@ fun LoginScreen(
                 onDone = viewModel::submit,
             )
         }
+        TextButton(onClick = viewModel::openReset) { Text(stringResource(R.string.login_forgot)) }
         AuthFailure(state.failure)
         PrimaryButton(
             text = stringResource(R.string.action_login),
@@ -81,4 +87,45 @@ fun LoginScreen(
             onClick = onRegister,
         )
     }
+}
+
+@Composable
+private fun ResetDialog(state: ResetState, viewModel: LoginViewModel) {
+    AlertDialog(
+        onDismissRequest = viewModel::closeReset,
+        title = { Text(stringResource(R.string.login_forgot)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.sent) {
+                    Text(stringResource(R.string.reset_sent))
+                } else {
+                    Text(stringResource(R.string.reset_about))
+                    AuthTextField(
+                        value = state.email,
+                        onValueChange = viewModel::onResetEmail,
+                        label = stringResource(R.string.field_email),
+                        error = state.error?.message(),
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Done,
+                        onDone = viewModel::sendReset,
+                    )
+                    AuthFailure(state.failure)
+                }
+            }
+        },
+        confirmButton = {
+            if (state.sent) {
+                TextButton(onClick = viewModel::closeReset) { Text(stringResource(R.string.action_ok)) }
+            } else {
+                TextButton(onClick = viewModel::sendReset, enabled = !state.sending) {
+                    Text(stringResource(R.string.reset_send))
+                }
+            }
+        },
+        dismissButton = {
+            if (!state.sent) {
+                TextButton(onClick = viewModel::closeReset) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
 }

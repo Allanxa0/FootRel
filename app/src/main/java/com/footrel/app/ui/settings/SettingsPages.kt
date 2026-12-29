@@ -27,6 +27,11 @@ import com.footrel.app.data.NotificationTopic
 import com.footrel.app.data.PrivacyOption
 import com.footrel.app.data.Settings
 import com.footrel.app.ui.components.BrandLogo
+import com.footrel.app.ui.account.DeleteState
+import com.footrel.app.ui.auth.message
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.footrel.app.ui.components.GlassCard
 import com.footrel.app.ui.components.InfoDialog
 import com.footrel.app.ui.components.SecondaryButton
@@ -86,9 +91,15 @@ fun PrivacyScreen(
     signedIn: Boolean,
     settings: Settings,
     onChange: ((Settings) -> Settings) -> Unit,
+    blocked: Map<String, String>,
+    onUnblock: (String) -> Unit,
+    deletion: DeleteState,
+    onDelete: () -> Unit,
+    onDismissDelete: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var dialog by rememberSaveable { mutableStateOf<Int?>(null) }
+    var policy by rememberSaveable { mutableStateOf(false) }
+    var confirming by rememberSaveable { mutableStateOf(false) }
     SectionScreen(stringResource(R.string.settings_privacy), onBack) {
         if (signedIn) {
             Group(R.string.privacy_visibility, Modifier.appear()) {
@@ -99,14 +110,50 @@ fun PrivacyScreen(
                 }
             }
         }
-        SecondaryButton(stringResource(R.string.privacy_policy), { dialog = R.string.privacy_policy })
+        if (blocked.isNotEmpty()) {
+            Group(R.string.privacy_blocked, Modifier.appear(1)) {
+                blocked.forEach { (id, name) ->
+                    Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f))
+                        TextButton(onClick = { onUnblock(id) }) { Text(stringResource(R.string.privacy_unblock)) }
+                    }
+                }
+            }
+        }
+        SecondaryButton(stringResource(R.string.privacy_policy), { policy = true })
         if (signedIn) {
-            SecondaryButton(stringResource(R.string.account_delete), { dialog = R.string.account_delete })
+            SecondaryButton(stringResource(R.string.account_delete), { confirming = true })
+            deletion.failure?.let {
+                Text(it.message(), color = MaterialTheme.colorScheme.error)
+            }
         }
     }
-    dialog?.let { title ->
-        val message = if (title == R.string.privacy_policy) R.string.privacy_policy_pending else R.string.needs_server
-        InfoDialog(stringResource(title), stringResource(message)) { dialog = null }
+    if (policy) {
+        InfoDialog(stringResource(R.string.privacy_policy), stringResource(R.string.privacy_policy_pending)) {
+            policy = false
+        }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = {
+                confirming = false
+                onDismissDelete()
+            },
+            title = { Text(stringResource(R.string.account_delete)) },
+            text = { Text(stringResource(R.string.account_delete_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirming = false
+                        onDelete()
+                    },
+                    enabled = !deletion.deleting,
+                ) { Text(stringResource(R.string.account_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 

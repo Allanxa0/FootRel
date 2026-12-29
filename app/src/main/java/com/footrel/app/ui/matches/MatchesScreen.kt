@@ -13,12 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +37,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.footrel.app.R
 import com.footrel.app.data.Match
 import com.footrel.app.ui.components.AuthTextField
+import com.footrel.app.ui.components.AutoRefresh
+import com.footrel.app.ui.components.BrandChip
+import com.footrel.app.ui.components.GlassCard
+import com.footrel.app.ui.components.TeamRow
+import com.footrel.app.ui.components.appLocale
+import androidx.compose.foundation.layout.Column
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import com.footrel.app.ui.components.GlassIconButton
 import com.footrel.app.ui.components.ScreenBackground
 import com.footrel.app.ui.components.SecondaryButton
@@ -62,10 +67,14 @@ fun MatchesScreen(
     onMatch: (String) -> Unit,
     onStar: (String) -> Unit,
     onBack: () -> Unit,
+    onTeam: (String) -> Unit,
+    onTables: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }
+
+    AutoRefresh(viewModel::refresh)
 
     ScreenBackground {
         LazyColumn(
@@ -95,16 +104,22 @@ fun MatchesScreen(
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(MatchFilter.entries, key = { it.name }) { filter ->
-                        FilterChip(
-                            selected = state.filter == filter,
-                            onClick = { viewModel.onFilter(filter) },
-                            label = { Text(stringResource(filter.label), Modifier.padding(vertical = 12.dp)) },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                            ),
-                        )
+                        BrandChip(state.filter == filter, stringResource(filter.label), { viewModel.onFilter(filter) })
+                    }
+                }
+            }
+            item {
+                DateStrip(state.dates, state.date, viewModel::onDate)
+            }
+            item {
+                SecondaryButton(stringResource(R.string.matches_tables), onTables)
+            }
+            if (state.teams.isNotEmpty()) {
+                item(key = "teams") {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Column {
+                            state.teams.forEach { team -> TeamRow(team, { onTeam(team.code) }) }
+                        }
                     }
                 }
             }
@@ -148,5 +163,26 @@ private fun LazyListScope.section(
             onClick = { onMatch(match.id) },
             modifier = Modifier.animateItem(),
         )
+    }
+}
+
+/** One chip per day with matches, plus all days. */
+@Composable
+private fun DateStrip(dates: List<LocalDate>, selected: LocalDate?, onSelect: (LocalDate?) -> Unit) {
+    val format = DateTimeFormatter.ofPattern("EEE d MMM", appLocale())
+    val today = LocalDate.now()
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "all") {
+            BrandChip(selected == null, stringResource(R.string.date_all), { onSelect(null) })
+        }
+        items(dates, key = { it.toEpochDay() }) { date ->
+            val label = when (date) {
+                today -> stringResource(R.string.date_today)
+                today.plusDays(1) -> stringResource(R.string.date_tomorrow)
+                today.minusDays(1) -> stringResource(R.string.date_yesterday)
+                else -> date.format(format)
+            }
+            BrandChip(selected == date, label, { onSelect(date) })
+        }
     }
 }

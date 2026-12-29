@@ -9,7 +9,8 @@ import com.footrel.app.data.AppLanguage
 import com.footrel.app.data.AppTheme
 import com.footrel.app.data.LocalSettingsRepository
 import com.footrel.app.data.SampleFriendRepository
-import com.footrel.app.data.SampleGameScoreRepository
+import com.footrel.app.data.LocalUserRepository
+import com.footrel.app.data.SampleMvpRepository
 import com.footrel.app.data.SettingsRepository
 import com.footrel.app.ui.components.withLanguage
 import com.footrel.app.data.TestAuthRepository
@@ -37,7 +38,6 @@ class MainActivity : ComponentActivity() {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable) TestAuthRepository() else UnavailableAuthRepository()
     }
-    private val matchRepository: MatchRepository = SampleMatchRepository()
 
     // The language this activity was created with; a different choice recreates it.
     private var language = AppLanguage.System
@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val settingsRepository = settingsRepository(this)
+        val userRepository = userRepository(this)
+        val predictionRepository = SamplePredictionRepository(userRepository)
+        val mvpRepository = SampleMvpRepository(matchRepository, userRepository)
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle()
             LaunchedEffect(settings.language) {
@@ -67,12 +70,14 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppNavHost(
                         authRepository = authRepository,
+                        userRepository = userRepository,
                         matchRepository = matchRepository,
                         chatRepository = chatRepository,
                         predictionRepository = predictionRepository,
+                        mvpRepository = mvpRepository,
                         newsRepository = newsRepository,
                         friendRepository = friendRepository,
-                        scoreRepository = scoreRepository,
+                        scoreRepository = userRepository,
                         settingsRepository = settingsRepository,
                     )
                 }
@@ -82,13 +87,18 @@ class MainActivity : ComponentActivity() {
 
     // Kept for the whole process: these samples hold state that must survive activity recreation.
     private companion object {
+        val matchRepository: MatchRepository = SampleMatchRepository()
         val chatRepository = SampleChatRepository()
-        val predictionRepository = SamplePredictionRepository()
         val newsRepository = SampleNewsRepository()
         val friendRepository = SampleFriendRepository()
-        val scoreRepository = SampleGameScoreRepository()
 
         private var settings: SettingsRepository? = null
+
+        private var users: LocalUserRepository? = null
+
+        fun userRepository(context: Context): LocalUserRepository = users
+            ?: LocalUserRepository(context.getSharedPreferences("account", Context.MODE_PRIVATE))
+                .also { users = it }
 
         fun settingsRepository(context: Context): SettingsRepository = settings
             ?: LocalSettingsRepository(context.getSharedPreferences("settings", Context.MODE_PRIVATE))

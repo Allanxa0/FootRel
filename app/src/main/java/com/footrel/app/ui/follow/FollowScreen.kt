@@ -42,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.footrel.app.R
 import com.footrel.app.data.FollowSamples
+import com.footrel.app.data.plain
+import com.footrel.app.ui.components.AuthTextField
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.text.input.ImeAction
 import com.footrel.app.ui.components.GlassCardShape
 import com.footrel.app.ui.components.PrimaryButton
 import com.footrel.app.ui.components.ScreenBackground
@@ -53,6 +57,9 @@ import com.footrel.app.ui.theme.GlassFill
 fun FollowScreen(viewModel: FollowViewModel, onDone: () -> Unit) {
     val followed by viewModel.followed.collectAsStateWithLifecycle()
     var nations by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val catalog = if (nations) FollowSamples.nations else FollowSamples.clubs
+    val visible = catalog.filter { query.trim().plain() in it.name.plain() }
     val colors = MaterialTheme.colorScheme
     // Back from the national teams step returns to clubs instead of leaving the flow.
     BackHandler(enabled = nations) { nations = false }
@@ -60,7 +67,7 @@ fun FollowScreen(viewModel: FollowViewModel, onDone: () -> Unit) {
     ScreenBackground {
         Column(
             modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp)
-                .fillMaxSize().safeDrawingPadding().padding(20.dp),
+                .fillMaxSize().safeDrawingPadding().imePadding().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.follow_title), style = MaterialTheme.typography.headlineMedium)
@@ -83,13 +90,20 @@ fun FollowScreen(viewModel: FollowViewModel, onDone: () -> Unit) {
                     )
                 }
             }
+            AuthTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = stringResource(R.string.follow_search),
+                imeAction = ImeAction.Done,
+            )
+            if (visible.isEmpty()) Text(stringResource(R.string.follow_no_results), color = colors.onSurfaceVariant)
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(100.dp),
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(if (nations) FollowSamples.nations else FollowSamples.clubs, key = { it.code }) { team ->
+                items(visible, key = { it.code }) { team ->
                     val checked = team.code in followed
                     val source = remember { MutableInteractionSource() }
                     val border by animateColorAsState(if (checked) colors.primary else GlassBorder, label = "border")

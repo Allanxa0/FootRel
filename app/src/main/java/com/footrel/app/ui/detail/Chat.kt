@@ -23,6 +23,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.footrel.app.R
 import com.footrel.app.data.ChatMessage
+import com.footrel.app.data.ReportReason
+import com.footrel.app.ui.components.SecondaryButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.footrel.app.ui.components.UserAvatar
 import com.footrel.app.ui.home.TeamBadge
 import com.footrel.app.ui.theme.GlassBorder
@@ -68,14 +72,27 @@ fun ChatRow(message: ChatMessage, modifier: Modifier = Modifier) {
 
 /** Message box pinned under the chat. Guests can read but are asked to sign in to write. */
 @Composable
-fun ChatInput(state: ChatState, username: String?, onChange: (String) -> Unit, onSend: () -> Unit, modifier: Modifier = Modifier) {
+fun ChatInput(
+    state: ChatState,
+    username: String?,
+    onChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         if (username == null) {
-            Text(
-                stringResource(R.string.chat_guest),
-                modifier = Modifier.fillMaxWidth().background(GlassFill, CircleShape).padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                Modifier.fillMaxWidth().background(GlassFill, CircleShape).padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.chat_guest),
+                    modifier = Modifier.weight(1f).padding(vertical = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onSignIn) { Text(stringResource(R.string.action_login)) }
+            }
             return@Column
         }
         if (state.failed) {
@@ -108,3 +125,36 @@ fun ChatInput(state: ChatState, username: String?, onChange: (String) -> Unit, o
         }
     }
 }
+
+/** Moderation for someone else's message: report it or stop reading its author. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MessageSheet(message: ChatMessage, onReport: (ReportReason) -> Unit, onBlock: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(message.author.username, style = MaterialTheme.typography.titleLarge)
+            Text(message.text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.chat_report_about), style = MaterialTheme.typography.labelLarge)
+            ReportReason.entries.forEach { reason ->
+                SecondaryButton(stringResource(reason.label), {
+                    onReport(reason)
+                    onDismiss()
+                })
+            }
+            SecondaryButton(stringResource(R.string.chat_block, message.author.username), {
+                onBlock()
+                onDismiss()
+            })
+        }
+    }
+}
+
+private val ReportReason.label: Int
+    get() = when (this) {
+        ReportReason.Spam -> R.string.report_spam
+        ReportReason.Abuse -> R.string.report_abuse
+        ReportReason.Other -> R.string.report_other
+    }

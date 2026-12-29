@@ -1,10 +1,5 @@
 package com.footrel.app.data
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-
 enum class Pick { Home, Draw, Away }
 
 /** Community votes on who wins a match. [mine] is the signed-in user's vote, already counted. */
@@ -25,37 +20,21 @@ data class Poll(val home: Int, val draw: Int, val away: Int, val mine: Pick? = n
  * votes using its own clock, not the device's.
  */
 interface PredictionRepository {
-    /** How many matches the user has predicted. */
-    val made: StateFlow<Int>
-
     suspend fun poll(matchId: String): Poll
     suspend fun vote(matchId: String, pick: Pick): Poll
-
-    /** Forgets the user's votes on sign out. */
-    fun clear()
 }
 
-/** In-memory stand-in: the community totals are invented. */
-class SamplePredictionRepository : PredictionRepository {
-    private val mine = mutableMapOf<String, Pick>()
-    private val _made = MutableStateFlow(0)
-    override val made = _made.asStateFlow()
-
+/** Stand-in: the community totals are invented; the user's own picks are saved with the account. */
+class SamplePredictionRepository(private val user: UserRepository) : PredictionRepository {
     override suspend fun poll(matchId: String): Poll {
         val seed = matchId.hashCode().mod(200)
-        val pick = mine[matchId]
+        val pick = user.data.value.picks[matchId]
         fun own(option: Pick) = if (pick == option) 1 else 0
         return Poll(420 + seed + own(Pick.Home), 180 + seed / 2 + own(Pick.Draw), 510 - seed + own(Pick.Away), pick)
     }
 
     override suspend fun vote(matchId: String, pick: Pick): Poll {
-        mine[matchId] = pick
-        _made.update { mine.size }
+        user.update { it.copy(picks = it.picks + (matchId to pick)) }
         return poll(matchId)
-    }
-
-    override fun clear() {
-        mine.clear()
-        _made.value = 0
     }
 }

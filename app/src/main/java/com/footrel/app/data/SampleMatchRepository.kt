@@ -1,22 +1,27 @@
 package com.footrel.app.data
 
 import java.io.IOException
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
  * Stand-in until the real data source exists. Teams are real, but fixtures and scores are
  * made up and shift with today's date; they must never be presented as real results.
  */
-class SampleMatchRepository : MatchRepository {
+class SampleMatchRepository(
+    private val now: () -> LocalDateTime = LocalDateTime::now,
+) : MatchRepository {
+    private val started = now()
 
     override suspend fun matches(league: League): List<Match> {
         // Simulated latency so the loading state is visible during design work.
         delay(350)
-        val t = teams.getValue(league)
-        val today = LocalDate.now()
+        val t = FollowSamples.leagues.getValue(league)
+        val today = now().toLocalDate()
 
         fun at(days: Long, hour: Int, minute: Int): LocalDateTime =
             LocalDateTime.of(today.plusDays(days), LocalTime.of(hour, minute))
@@ -25,8 +30,8 @@ class SampleMatchRepository : MatchRepository {
             Match("${league.name}-$n", league, t[home], t[away], status, kickoff)
 
         return listOf(
-            match(1, 0, 1, MatchStatus.Live(67, Score(2, 1)), at(0, 19, 0)),
-            match(2, 2, 3, MatchStatus.Live(23, Score(0, 0)), at(0, 20, 0)),
+            match(1, 0, 1, live(1, Score(2, 1)), at(0, 19, 0)),
+            match(2, 2, 3, live(2, Score(0, 0)), at(0, 20, 0)),
             match(3, 4, 5, MatchStatus.Upcoming, at(0, 21, 0)),
             match(4, 6, 7, MatchStatus.Upcoming, at(1, 18, 30)),
             match(5, 1, 2, MatchStatus.Upcoming, at(2, 20, 0)),
@@ -37,12 +42,23 @@ class SampleMatchRepository : MatchRepository {
 
     override suspend fun nationalMatches(): List<Match> {
         val nations = FollowSamples.nations.associateBy { it.code }
-        val kickoff = LocalDate.now().atTime(20, 0)
+        val kickoff = now().toLocalDate().atTime(20, 0)
         return listOf("ARG-BRA", "COL-URU", "ESP-FRA", "MEX-USA", "ENG-GER").mapIndexed { day, pair ->
             val (home, away) = pair.split('-').map(nations::getValue)
             Match("nations-$pair", null, home, away, MatchStatus.Upcoming, kickoff.plusDays(day + 1L))
         }
     }
+
+    /** Sample live matches follow the real clock, so they reach full time while the app is open. */
+    private fun live(n: Int, score: Score): MatchStatus {
+        val minute = LiveStart.getValue(n) + Duration.between(started, now()).toMinutes()
+        return if (minute >= 90) MatchStatus.Finished(score) else MatchStatus.Live(minute.toInt(), score)
+    }
+
+    override suspend fun form(team: Team): List<FormMatch> = results(leagueOf(team), team)
+
+    private fun leagueOf(team: Team): League? =
+        FollowSamples.leagues.entries.find { team in it.value }?.key
 
     // Every player and figure here is invented test data.
     override suspend fun detail(id: String): MatchDetail {
@@ -68,8 +84,8 @@ class SampleMatchRepository : MatchRepository {
             unavailable = listOf("Keller" to AbsenceReason.Injured, "Brandt" to AbsenceReason.Injured),
         )
         val table = match.league?.let { standings(it) }.orEmpty()
-        val homeForm = form(match, match.home)
-        val awayForm = form(match, match.away)
+        val homeForm = results(match.league, match.home)
+        val awayForm = results(match.league, match.away)
         val score = when (val status = match.status) {
             is MatchStatus.Live -> status.score
             is MatchStatus.Finished -> status.score
@@ -79,7 +95,8 @@ class SampleMatchRepository : MatchRepository {
             return MatchDetail(match, emptyList(), home, away, emptyList(), table, homeForm, awayForm)
         }
 
-        val last = (match.status as? MatchStatus.Live)?.minute ?: 90
+        // Events are placed by the starting minute so they do not move as the clock advances.
+        val last = LiveStart[id.substringAfterLast('-').toIntOrNull()] ?: 90
         fun goals(count: Int, isHome: Boolean, team: Lineup) = List(count) {
             val minute = last * (it + 1) / (count + 1)
             MatchEvent(minute, isHome, EventType.Goal, team.starters[10 - it % 2].name, team.starters[7].name)
@@ -89,18 +106,27 @@ class SampleMatchRepository : MatchRepository {
             MatchEvent(last * 3 / 4, true, EventType.Substitution, home.bench[0].name, home.starters[6].name) +
             MatchEvent(last * 4 / 5, false, EventType.Substitution, away.bench[0].name, away.starters[6].name) +
             MatchEvent(last * 9 / 10, true, EventType.Yellow, home.starters[2].name)
-        return MatchDetail(match, events.sortedBy { it.minute }, home, away, sampleStats(), table, homeForm, awayForm)
+        val detail = MatchDetail(
+            match, events.sortedBy { it.minute }, home, away, sampleStats(), table, homeForm, awayForm,
+        )
+        return detail.copy(ratings = detail.playersWhoPlayed().associate { it.key to rating(it) })
     }
 
     /** Invented results against other sides of the same competition. */
-    private fun form(match: Match, team: Team): List<FormMatch> {
-        val pool = match.league?.let { teams.getValue(it) } ?: FollowSamples.nations
+    private fun results(league: League?, team: Team): List<FormMatch> {
+        val pool = league?.let { FollowSamples.leagues.getValue(it) } ?: FollowSamples.nations
         val scores = listOf(2 to 0, 1 to 1, 0 to 2, 3 to 1, 2 to 1)
         val seed = team.code.hashCode().mod(scores.size)
         return pool.filterNot { it.code == team.code }.take(scores.size).mapIndexed { i, opponent ->
             val (scored, conceded) = scores[(seed + i) % scores.size]
             FormMatch(opponent, scored, conceded)
         }
+    }
+
+    private fun rating(p: Participant): Double {
+        val base = 6.0 + (p.key.number * 7 + if (p.key.home) 3 else 0).mod(10) / 10.0
+        val total = base + p.goals * 1.3 + p.assists * 0.7 - p.yellows * 0.3 - p.reds * 1.5
+        return (total.coerceIn(4.0, 9.9) * 10).roundToInt() / 10.0
     }
 
     private fun sampleStats(): List<StatPair> = listOf(
@@ -113,13 +139,13 @@ class SampleMatchRepository : MatchRepository {
     ).map { (stat, pair) -> StatPair(stat, pair.first.toDouble(), pair.second.toDouble()) }
 
     /** Invented table that follows the roster order; the zones mimic a short league. */
-    private fun standings(league: League): List<StandingRow> {
+    override suspend fun standings(league: League): List<StandingRow> {
         // Won, drawn, lost, goals for, goals against after 14 rounds.
         val results = listOf(
             listOf(10, 3, 1, 31, 11), listOf(9, 3, 2, 27, 13), listOf(8, 4, 2, 25, 14), listOf(7, 4, 3, 22, 15),
             listOf(6, 3, 5, 19, 18), listOf(4, 4, 6, 16, 20), listOf(3, 3, 8, 13, 24), listOf(1, 4, 9, 10, 30),
         )
-        val sides = teams.getValue(league)
+        val sides = FollowSamples.leagues.getValue(league)
         return sides.mapIndexed { i, team ->
             val (won, drawn, lost, scored, conceded) = results[i]
             val zone = when {
@@ -144,29 +170,8 @@ class SampleMatchRepository : MatchRepository {
         return Lineup(players(starters, 1), formation, players(bench, 12), absences, coach)
     }
 
-    private val teams: Map<League, List<Team>> = mapOf(
-        League.PremierLeague to roster(
-            "Arsenal" to "ARS", "Chelsea" to "CHE", "Man City" to "MCI", "Liverpool" to "LIV",
-            "Man United" to "MUN", "Tottenham" to "TOT", "Newcastle" to "NEW", "Aston Villa" to "AVL",
-        ),
-        League.LaLiga to roster(
-            "Real Madrid" to "RMA", "Barcelona" to "BAR", "Atlético" to "ATM", "Sevilla" to "SEV",
-            "Real Sociedad" to "RSO", "Athletic" to "ATH", "Villarreal" to "VIL", "Betis" to "BET",
-        ),
-        League.SerieA to roster(
-            "Inter" to "INT", "Milan" to "MIL", "Juventus" to "JUV", "Napoli" to "NAP",
-            "Roma" to "ROM", "Lazio" to "LAZ", "Atalanta" to "ATA", "Fiorentina" to "FIO",
-        ),
-        League.Bundesliga to roster(
-            "Bayern" to "BAY", "Dortmund" to "BVB", "Leverkusen" to "B04", "Leipzig" to "RBL",
-            "Frankfurt" to "SGE", "Stuttgart" to "VFB", "Wolfsburg" to "WOB", "Freiburg" to "SCF",
-        ),
-        League.Ligue1 to roster(
-            "PSG" to "PSG", "Marseille" to "OM", "Monaco" to "ASM", "Lyon" to "OL",
-            "Lille" to "LIL", "Nice" to "NIC", "Lens" to "RCL", "Rennes" to "REN",
-        ),
-    )
-
-    private fun roster(vararg pairs: Pair<String, String>): List<Team> =
-        pairs.map { (name, code) -> Team(name, code) }
+    private companion object {
+        /** Minute of each sample live match when the app started. */
+        val LiveStart = mapOf(1 to 67, 2 to 23)
+    }
 }

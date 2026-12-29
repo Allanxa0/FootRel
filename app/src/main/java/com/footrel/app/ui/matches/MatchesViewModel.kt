@@ -2,15 +2,14 @@ package com.footrel.app.ui.matches
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.footrel.app.data.League
+import com.footrel.app.data.FollowSamples
 import com.footrel.app.data.Match
 import com.footrel.app.data.MatchRepository
 import com.footrel.app.data.MatchStatus
+import com.footrel.app.data.Team
+import com.footrel.app.data.plain
 import java.io.IOException
-import java.text.Normalizer
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,11 +30,15 @@ data class MatchesState(
     val filter: MatchFilter = MatchFilter.All,
     val content: MatchesContent = MatchesContent.Loading,
     val starred: Set<String> = emptySet(),
+    /** Null shows every day. */
+    val date: LocalDate? = null,
+    /** Days that have matches, oldest first. */
+    val dates: List<LocalDate> = emptyList(),
+    /** Clubs and nations whose name matches the search. */
+    val teams: List<Team> = emptyList(),
 )
 
-private val Accents = Regex("\\p{Mn}+")
-
-private fun String.plain(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(Accents, "").lowercase()
+private const val TeamResults = 6
 
 /** Every match, searchable by team or competition. Backend: move the search to the server. */
 class MatchesViewModel(
@@ -50,7 +53,7 @@ class MatchesViewModel(
     init {
         load()
         viewModelScope.launch {
-            starred.collect { ids -> refresh { it.copy(starred = ids) } }
+            starred.collect { ids -> filter { it.copy(starred = ids) } }
         }
     }
 
@@ -58,25 +61,47 @@ class MatchesViewModel(
         _state.update { it.copy(content = MatchesContent.Loading) }
         viewModelScope.launch {
             try {
-                all = coroutineScope {
-                    val leagues = League.entries.map { async { repository.matches(it) } }
-                    leagues.awaitAll().flatten() + repository.nationalMatches()
-                }
-                refresh { it }
+                all = repository.allMatches()
+                filter { it }
             } catch (e: IOException) {
                 _state.update { it.copy(content = MatchesContent.Error) }
             }
         }
     }
 
-    fun onQuery(query: String) = refresh { it.copy(query = query) }
+    fun onQuery(query: String) = filter { it.copy(query = query) }
 
-    fun onFilter(filter: MatchFilter) = refresh { it.copy(filter = filter) }
+    fun onFilter(filter: MatchFilter) = filter { it.copy(filter = filter) }
 
-    private fun refresh(change: (MatchesState) -> MatchesState) = _state.update {
+    fun onDate(date: LocalDate?) = filter { it.copy(date = date) }
+
+    /** Updates live scores in place. */
+    fun refresh() {
+        if (all?.any { it.status is MatchStatus.Live } != true) return
+        viewModelScope.launch {
+            try {
+                all = repository.allMatches()
+                filter { it }
+            } catch (e: IOException) {
+                // Keeps the last scores; the next tick tries again.
+            }
+        }
+    }
+
+    private fun filter(change: (MatchesState) -> MatchesState) = _state.update {
         val next = change(it)
         val loaded = all ?: return@update next
-        next.copy(content = filtered(loaded, next))
+        next.copy(
+            content = filtered(loaded, next),
+            dates = loaded.map { match -> match.kickoff.toLocalDate() }.distinct().sorted(),
+            teams = teamsFor(next.query),
+        )
+    }
+
+    private fun teamsFor(query: String): List<Team> {
+        val text = query.trim().plain()
+        if (text.length < 2) return emptyList()
+        return (FollowSamples.clubs + FollowSamples.nations).filter { text in it.name.plain() }.take(TeamResults)
     }
 
     private fun filtered(matches: List<Match>, state: MatchesState): MatchesContent {
@@ -92,7 +117,8 @@ class MatchesViewModel(
                 MatchFilter.Finished -> match.status is MatchStatus.Finished
                 MatchFilter.Favorites -> match.id in state.starred
             }
-            inQuery && inFilter
+            val inDate = state.date == null || match.kickoff.toLocalDate() == state.date
+            inQuery && inFilter && inDate
         }.sortedBy { it.kickoff }
         if (found.isEmpty()) return MatchesContent.Empty
         return MatchesContent.Success(

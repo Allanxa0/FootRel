@@ -71,6 +71,7 @@ private val AppTheme.label: Int
 @Composable
 fun SettingsScreen(
     user: String?,
+    avatarColor: Int,
     settings: Settings,
     onChange: ((Settings) -> Settings) -> Unit,
     onBack: () -> Unit,
@@ -91,7 +92,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    UserAvatar(user, size = 56.dp)
+                    UserAvatar(user, size = 56.dp, color = avatarColor)
                     Column {
                         Text(user, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(

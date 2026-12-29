@@ -19,6 +19,16 @@ data class LoginState(
     val loading: Boolean = false,
     val failure: AuthError? = null,
     val user: String? = null,
+    /** Null while the password recovery dialog is closed. */
+    val reset: ResetState? = null,
+)
+
+data class ResetState(
+    val email: String = "",
+    val error: FieldError? = null,
+    val sending: Boolean = false,
+    val sent: Boolean = false,
+    val failure: AuthError? = null,
 )
 
 class LoginViewModel(private val repository: AuthRepository) : ViewModel() {
@@ -54,4 +64,36 @@ class LoginViewModel(private val repository: AuthRepository) : ViewModel() {
             }
         }
     }
+
+    fun openReset() = _state.update {
+        // Carries over what was typed when it already looks like an email.
+        it.copy(reset = ResetState(email = it.email.takeIf { typed -> '@' in typed }.orEmpty()))
+    }
+
+    fun closeReset() = _state.update { it.copy(reset = null) }
+
+    fun onResetEmail(value: String) = updateReset { it.copy(email = value, error = null, failure = null) }
+
+    fun sendReset() {
+        val reset = _state.value.reset ?: return
+        if (reset.sending) return
+        val email = reset.email.trim()
+        val error = Validator.email(email)
+        if (error != null) {
+            updateReset { it.copy(error = error) }
+            return
+        }
+        updateReset { it.copy(sending = true, failure = null) }
+        viewModelScope.launch {
+            try {
+                repository.requestPasswordReset(email)
+                updateReset { it.copy(sending = false, sent = true) }
+            } catch (e: AuthException) {
+                updateReset { it.copy(sending = false, failure = e.error) }
+            }
+        }
+    }
+
+    private fun updateReset(change: (ResetState) -> ResetState) =
+        _state.update { state -> state.copy(reset = state.reset?.let(change)) }
 }
